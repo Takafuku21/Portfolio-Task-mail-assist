@@ -174,6 +174,10 @@ public class TaskService {
 		}
 	}
 
+	public void validateImportValues(String workspaceId, Map<String, Object> values) {
+		validate(workspaceId, values);
+	}
+
 	private List<String> options(WorkspaceColumn column) {
 		return objectMapper.readValue(column.optionsJson(), new TypeReference<List<String>>() { });
 	}

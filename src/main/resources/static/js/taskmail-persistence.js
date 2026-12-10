@@ -164,6 +164,10 @@
 
 	window.TaskMailPersistence = {
 		start,
+		refreshTasks: (workspaceId, tasks) => {
+			const workspace = state?.workspaces?.find(item => item.id === workspaceId);
+			if (workspace && Array.isArray(tasks)) { workspace.tasks = tasks; saveLocal(); }
+		},
 		syncWorkspace: workspace => active && syncWorkspace(workspace).catch(failure),
 		syncTask: (workspaceId, task) => syncTask(workspaceId, task).catch(failure),
 		deleteTask: (workspaceId, taskId) => deleteTask(workspaceId, taskId).catch(failure),

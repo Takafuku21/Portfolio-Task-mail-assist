@@ -43,6 +43,31 @@ public class WorkspaceService {
 	}
 
 	@Transactional
+	public WorkspaceColumn addColumn(String workspaceId, WorkspaceColumnRequest request) {
+		WorkspaceRecord workspace = workspaceMapper.findById(workspaceId);
+		if (workspace == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+		List<WorkspaceColumn> existing = workspaceMapper.findColumns(workspaceId);
+		if (request == null || request.id() == null || request.id().isBlank() || request.id().length() > 100
+				|| request.name() == null || request.name().isBlank() || request.name().length() > 200
+				|| existing.stream().anyMatch(c -> c.id().equals(request.id()) || c.name().equalsIgnoreCase(request.name())))
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Column ID and unique name are required");
+		WorkspaceColumn column = new WorkspaceColumn(request.id(), request.name().trim(), request.type() == null ? "text" : request.type(),
+				toJson(request.options()), Boolean.TRUE.equals(request.required()), request.position() == null ? existing.size() : request.position(),
+				!Boolean.FALSE.equals(request.visible()));
+		if (!Set.of("text", "long", "number", "date", "datetime", "select", "multiselect", "check", "email", "url", "contact").contains(column.type()))
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid column type");
+		if (column.position() < 0 || column.position() > existing.size()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid column position");
+		if (Set.of("select", "multiselect").contains(column.type())) {
+			List<?> options = request.options() instanceof List<?> list ? list : List.of();
+			if (options.isEmpty() || options.stream().anyMatch(option -> !(option instanceof String value) || value.isBlank())
+					|| new HashSet<>(options).size() != options.size())
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid column options");
+		}
+		workspaceMapper.insertColumn(workspaceId, column);
+		return column;
+	}
+
+	@Transactional
 	public void delete(String id) {
 		if (workspaceMapper.findById(id) == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
 		workspaceMapper.deleteWorkspace(id);

@@ -35,3 +35,32 @@ CREATE TABLE IF NOT EXISTS tasks (
 );
 
 CREATE INDEX IF NOT EXISTS idx_tasks_workspace_updated ON tasks (workspace_id, updated_at);
+
+CREATE TABLE IF NOT EXISTS import_mapping_profiles (
+    id VARCHAR(64) PRIMARY KEY,
+    workspace_id VARCHAR(64) NOT NULL,
+    name VARCHAR(200) NOT NULL,
+    source_headers_json TEXT NOT NULL,
+    mapping_json TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_import_profiles_workspace FOREIGN KEY (workspace_id)
+        REFERENCES workspaces (id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS import_histories (
+    id VARCHAR(64) PRIMARY KEY,
+    workspace_id VARCHAR(64) NOT NULL,
+    file_name VARCHAR(255) NOT NULL,
+    imported_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    import_mode VARCHAR(20) NOT NULL,
+    inserted_count INTEGER NOT NULL DEFAULT 0,
+    updated_count INTEGER NOT NULL DEFAULT 0,
+    unchanged_count INTEGER NOT NULL DEFAULT 0,
+    skipped_count INTEGER NOT NULL DEFAULT 0,
+    error_count INTEGER NOT NULL DEFAULT 0,
+    result VARCHAR(40) NOT NULL,
+    CONSTRAINT fk_import_history_workspace FOREIGN KEY (workspace_id)
+        REFERENCES workspaces (id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_import_history_workspace_date ON import_histories (workspace_id, imported_at DESC);

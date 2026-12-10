@@ -63,6 +63,12 @@ public class WorkspaceController {
 		return ResponseEntity.noContent().build();
 	}
 
+	@PostMapping("/{workspaceId}/columns")
+	public com.taskmailassist.model.WorkspaceColumn addColumn(@PathVariable String workspaceId,
+			@RequestBody com.taskmailassist.model.WorkspaceColumnRequest request) {
+		return workspaceService.addColumn(workspaceId, request);
+	}
+
 	@GetMapping("/{workspaceId}/tasks")
 	public List<TaskResponse> listTasks(@PathVariable String workspaceId,
 			@RequestParam(required = false) String search,
