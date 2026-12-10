@@ -27,6 +27,8 @@ class HomeControllerTests {
 				.andExpect(content().string(org.hamcrest.Matchers.containsString("/css/taskmail.css")))
 				.andExpect(content().string(org.hamcrest.Matchers.containsString("/js/taskmail-persistence.js")))
 				.andExpect(content().string(org.hamcrest.Matchers.containsString("/js/taskmail.js")));
+		mockMvc.perform(get("/"))
+				.andExpect(content().string(org.hamcrest.Matchers.containsString("/js/taskmail-phase3.js")));
 	}
 
 	@Test
@@ -35,6 +37,9 @@ class HomeControllerTests {
 				.andExpect(status().isOk())
 				.andExpect(content().contentTypeCompatibleWith("text/css"));
 		mockMvc.perform(get("/js/taskmail.js"))
+				.andExpect(status().isOk())
+				.andExpect(content().contentTypeCompatibleWith("text/javascript"));
+		mockMvc.perform(get("/js/taskmail-phase3.js"))
 				.andExpect(status().isOk())
 				.andExpect(content().contentTypeCompatibleWith("text/javascript"));
 	}

@@ -20,6 +20,8 @@ CREATE TABLE IF NOT EXISTS workspace_columns (
         REFERENCES workspaces (id) ON DELETE CASCADE
 );
 
+ALTER TABLE workspace_columns ADD COLUMN IF NOT EXISTS is_visible BOOLEAN NOT NULL DEFAULT TRUE;
+
 CREATE TABLE IF NOT EXISTS tasks (
     workspace_id VARCHAR(64) NOT NULL,
     task_id VARCHAR(128) NOT NULL,

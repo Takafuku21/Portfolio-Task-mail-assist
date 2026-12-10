@@ -6,5 +6,6 @@ public record WorkspaceColumn(
 		String type,
 		String optionsJson,
 		boolean required,
-		int position) {
+		int position,
+		boolean visible) {
 }

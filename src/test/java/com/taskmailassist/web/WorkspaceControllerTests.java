@@ -41,6 +41,9 @@ class WorkspaceControllerTests {
 		mockMvc.perform(get("/api/workspaces/ws-test/tasks").param("search", "納期"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$[0].id").value("T-001"));
+		mockMvc.perform(get("/api/workspaces/ws-test/tasks/T-001"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.values.task").value("納期を確認"));
 
 		mockMvc.perform(put("/api/workspaces/ws-test/tasks/T-001")
 					.contentType(MediaType.APPLICATION_JSON)
@@ -53,6 +56,8 @@ class WorkspaceControllerTests {
 		mockMvc.perform(get("/api/workspaces/ws-test/tasks"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$").isEmpty());
+		mockMvc.perform(get("/api/workspaces/ws-test/tasks/T-001"))
+				.andExpect(status().isNotFound());
 	}
 
 	@Test

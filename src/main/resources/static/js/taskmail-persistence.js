@@ -42,6 +42,7 @@
 			type: column.type,
 			options: column.options || [],
 			required: Boolean(column.required),
+			visible: column.visible !== false,
 			position
 		}))
 	});
@@ -115,6 +116,21 @@
 		for (const task of workspace.tasks || []) await putTask(workspace.id, task);
 	})).catch(failure);
 
+	const deleteColumn = (workspaceId, columnId) => bootstrapPromise.then(() => queue(workspaceId,
+		() => request(`${api}/${encodeURIComponent(workspaceId)}/columns/${encodeURIComponent(columnId)}`,
+			{ method: 'DELETE' })));
+
+	const deleteWorkspace = workspaceId => bootstrapPromise.then(() => {
+		clearTimeout(metadataTimers.get(workspaceId));
+		metadataTimers.delete(workspaceId);
+		return queue(workspaceId, () => request(`${api}/${encodeURIComponent(workspaceId)}`, { method: 'DELETE' }));
+	});
+
+	const bulk = (workspaceId, action, payload) => bootstrapPromise.then(() => queue(workspaceId,
+		() => request(`${api}/${encodeURIComponent(workspaceId)}/tasks/${action}`, {
+			method: 'POST', body: JSON.stringify(payload)
+		})));
+
 	async function start(database, key) {
 		state = database;
 		storeKey = key;
@@ -152,6 +168,11 @@
 		syncTask: (workspaceId, task) => syncTask(workspaceId, task).catch(failure),
 		deleteTask: (workspaceId, taskId) => deleteTask(workspaceId, taskId).catch(failure),
 		syncTasks: workspace => syncTasks(workspace).catch(failure),
+		deleteColumn,
+		deleteWorkspace,
+		bulkDelete: (workspaceId, ids) => bulk(workspaceId, 'bulk-delete', { ids }),
+		bulkStatus: (workspaceId, ids, statusColumnId, status) =>
+			bulk(workspaceId, 'bulk-status', { ids, statusColumnId, status }),
 		get ready() { return active; }
 	};
 

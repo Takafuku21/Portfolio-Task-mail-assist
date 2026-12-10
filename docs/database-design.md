@@ -13,7 +13,7 @@
 | テーブル | 役割・主要カラム | キー・関係 |
 | --- | --- | --- |
 | `workspaces` | `id VARCHAR(64)`, `name VARCHAR(200)`, `kind VARCHAR(40)`, `reference_date DATE`, `created_at`, `updated_at` | `id`主キー |
-| `workspace_columns` | `workspace_id`, `column_id`, `name`, `data_type`, `options_json TEXT`, `is_required BOOLEAN`, `position INTEGER` | `(workspace_id, column_id)`複合主キー。`workspace_id`は`workspaces.id`参照、削除時CASCADE |
+| `workspace_columns` | `workspace_id`, `column_id`, `name`, `data_type`, `options_json TEXT`, `is_required BOOLEAN`, `is_visible BOOLEAN`, `position INTEGER` | `(workspace_id, column_id)`複合主キー。`workspace_id`は`workspaces.id`参照、削除時CASCADE |
 | `tasks` | `workspace_id`, `task_id`, `values_json TEXT`, `searchable_text TEXT`, `created_at`, `updated_at` | `(workspace_id, task_id)`複合主キー。`workspace_id`は`workspaces.id`参照、削除時CASCADE |
 
 `values_json`は列の内部IDをキーにした値Mapです。利用者が列名を変えても値のキーは変わりません。`searchable_text`は検索用の派生値です。数量などの型検証は現在の画面で行い、今後API側の列定義検証を拡充します。
@@ -68,6 +68,7 @@ erDiagram
         varchar data_type
         text options_json
         boolean is_required
+        boolean is_visible
         integer position
     }
     TASKS {

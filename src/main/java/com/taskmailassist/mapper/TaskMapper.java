@@ -18,6 +18,10 @@ public interface TaskMapper {
 			+ "FROM tasks WHERE workspace_id = #{workspaceId} ORDER BY updated_at DESC, task_id")
 	List<TaskRecord> findAll(@Param("workspaceId") String workspaceId);
 
+	@Select("SELECT task_id AS id, values_json AS valuesJson, searchable_text AS searchableText "
+			+ "FROM tasks WHERE workspace_id = #{workspaceId} AND task_id = #{taskId}")
+	TaskRecord findById(@Param("workspaceId") String workspaceId, @Param("taskId") String taskId);
+
 	@Select("SELECT COUNT(*) FROM tasks WHERE workspace_id = #{workspaceId} AND task_id = #{taskId}")
 	int count(@Param("workspaceId") String workspaceId, @Param("taskId") String taskId);
 

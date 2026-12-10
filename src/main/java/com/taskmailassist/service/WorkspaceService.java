@@ -3,6 +3,8 @@ package com.taskmailassist.service;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -41,6 +43,21 @@ public class WorkspaceService {
 	}
 
 	@Transactional
+	public void delete(String id) {
+		if (workspaceMapper.findById(id) == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+		workspaceMapper.deleteWorkspace(id);
+	}
+
+	@Transactional
+	public void deleteColumn(String workspaceId, String columnId) {
+		if (workspaceMapper.findById(workspaceId) == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+		if (workspaceMapper.findColumns(workspaceId).stream().noneMatch(c -> c.id().equals(columnId)))
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+		taskService.removeColumnValues(workspaceId, columnId);
+		workspaceMapper.deleteColumn(workspaceId, columnId);
+	}
+
+	@Transactional
 	public void upsert(String id, WorkspaceRequest request) {
 		WorkspaceRecord workspace = workspace(id, request.name(), request.kind(), request.referenceDate());
 		if (workspaceMapper.findById(id) == null) {
@@ -76,21 +93,40 @@ public class WorkspaceService {
 	}
 
 	private void replaceColumns(String workspaceId, List<WorkspaceColumnRequest> requests) {
-		workspaceMapper.deleteColumns(workspaceId);
 		if (requests == null) {
 			return;
 		}
 		List<WorkspaceColumn> columns = new ArrayList<>();
+		List<WorkspaceColumn> existing = workspaceMapper.findColumns(workspaceId);
+		Set<String> ids = new HashSet<>(), names = new HashSet<>();
 		for (int i = 0; i < requests.size(); i++) {
 			WorkspaceColumnRequest request = requests.get(i);
-			if (request == null || blank(request.id()) || blank(request.name()) || blank(request.type())) {
-				continue;
+			if (request == null || blank(request.id()) || blank(request.name()) || blank(request.type())
+					|| request.id().length() > 100 || request.name().length() > 200
+					|| !ids.add(request.id()) || !names.add(request.name())
+					|| !Set.of("text", "long", "number", "date", "datetime", "select", "multiselect", "check", "email", "url", "contact").contains(request.type()))
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid column definition");
+			WorkspaceColumn previous = existing.stream()
+					.filter(c -> c.id().equals(request.id())).findFirst().orElse(null);
+			if (previous != null && !previous.type().equals(request.type()) && taskService.hasValue(workspaceId, request.id()))
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Column type is in use");
+			if (Boolean.TRUE.equals(request.required()) && !taskService.allHaveValue(workspaceId, request.id()))
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Required column has empty tasks");
+			if (List.of("select", "multiselect").contains(request.type())) {
+				if (!(request.options() instanceof List<?> options) || options.isEmpty() ||
+						options.stream().anyMatch(option -> !(option instanceof String text) || text.isBlank()) ||
+						new HashSet<>(options).size() != options.size() ||
+						!taskService.optionsCompatible(workspaceId, request.id(), options))
+					throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Column options are invalid");
 			}
 			columns.add(new WorkspaceColumn(request.id(), request.name(), request.type(), toJson(request.options()),
-					Boolean.TRUE.equals(request.required()), request.position() == null ? i : request.position()));
+					Boolean.TRUE.equals(request.required()), request.position() == null ? i : request.position(),
+					!Boolean.FALSE.equals(request.visible())));
 		}
 		for (WorkspaceColumn column : columns) {
-			workspaceMapper.insertColumn(workspaceId, column);
+			if (existing.stream().anyMatch(c -> c.id().equals(column.id())))
+				workspaceMapper.updateColumn(workspaceId, column);
+			else workspaceMapper.insertColumn(workspaceId, column);
 		}
 	}
 

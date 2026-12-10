@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.taskmailassist.model.MigrationRequest;
 import com.taskmailassist.model.TaskResponse;
 import com.taskmailassist.model.TaskWriteRequest;
+import com.taskmailassist.model.BulkTaskRequest;
 import com.taskmailassist.model.WorkspaceRecord;
 import com.taskmailassist.model.WorkspaceRequest;
 import com.taskmailassist.service.TaskService;
@@ -37,6 +38,18 @@ public class WorkspaceController {
 		return workspaceService.list();
 	}
 
+	@DeleteMapping("/{workspaceId}")
+	public ResponseEntity<Void> deleteWorkspace(@PathVariable String workspaceId) {
+		workspaceService.delete(workspaceId);
+		return ResponseEntity.noContent().build();
+	}
+
+	@DeleteMapping("/{workspaceId}/columns/{columnId}")
+	public ResponseEntity<Void> deleteColumn(@PathVariable String workspaceId, @PathVariable String columnId) {
+		workspaceService.deleteColumn(workspaceId, columnId);
+		return ResponseEntity.noContent().build();
+	}
+
 	@PutMapping("/{workspaceId}")
 	public ResponseEntity<Void> saveWorkspace(@PathVariable String workspaceId,
 			@RequestBody WorkspaceRequest request) {
@@ -52,8 +65,29 @@ public class WorkspaceController {
 
 	@GetMapping("/{workspaceId}/tasks")
 	public List<TaskResponse> listTasks(@PathVariable String workspaceId,
-			@RequestParam(required = false) String search) {
-		return taskService.list(workspaceId, search);
+			@RequestParam(required = false) String search,
+			@RequestParam(required = false) String sortColumn,
+			@RequestParam(required = false) String direction,
+			@RequestParam(required = false) String filterColumn,
+			@RequestParam(required = false) String filterValue) {
+		return taskService.list(workspaceId, search, sortColumn, direction, filterColumn, filterValue);
+	}
+
+	@GetMapping("/{workspaceId}/tasks/{taskId}")
+	public TaskResponse taskDetail(@PathVariable String workspaceId, @PathVariable String taskId) {
+		return taskService.detail(workspaceId, taskId);
+	}
+
+	@PostMapping("/{workspaceId}/tasks/bulk-delete")
+	public ResponseEntity<Void> bulkDelete(@PathVariable String workspaceId, @RequestBody BulkTaskRequest request) {
+		taskService.bulkDelete(workspaceId, request);
+		return ResponseEntity.noContent().build();
+	}
+
+	@PostMapping("/{workspaceId}/tasks/bulk-status")
+	public ResponseEntity<Void> bulkStatus(@PathVariable String workspaceId, @RequestBody BulkTaskRequest request) {
+		taskService.bulkStatus(workspaceId, request);
+		return ResponseEntity.noContent().build();
 	}
 
 	@PutMapping("/{workspaceId}/tasks/{taskId}")

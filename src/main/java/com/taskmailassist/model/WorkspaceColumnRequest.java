@@ -6,5 +6,6 @@ public record WorkspaceColumnRequest(
 		String type,
 		Object options,
 		Boolean required,
-		Integer position) {
+		Integer position,
+		Boolean visible) {
 }
