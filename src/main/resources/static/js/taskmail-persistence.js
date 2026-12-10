@@ -1,0 +1,163 @@
+(() => {
+	const api = '/api/workspaces';
+	const migrationKey = 'taskmail-h2-import-v1';
+	let state;
+	let storeKey;
+	let bootstrapPromise = Promise.resolve();
+	let active = false;
+	const queues = new Map();
+	const metadataTimers = new Map();
+	const notify = (ja, en) => window.toast?.(
+		document.getElementById('uiLang')?.value === 'en' ? en : ja
+	);
+
+	const queue = (workspaceId, action) => {
+		const previous = queues.get(workspaceId) || Promise.resolve();
+		const next = previous.catch(() => {}).then(action);
+		queues.set(workspaceId, next);
+		return next.finally(() => {
+			if (queues.get(workspaceId) === next) queues.delete(workspaceId);
+		});
+	};
+
+	const request = async (url, options = {}) => {
+		const response = await fetch(url, {
+			headers: { 'Content-Type': 'application/json', ...options.headers },
+			...options
+		});
+		if (!response.ok) {
+			const detail = await response.text();
+			throw new Error(detail || `HTTP ${response.status}`);
+		}
+		return response.status === 204 ? null : response.json();
+	};
+
+	const workspacePayload = workspace => ({
+		name: workspace.name,
+		kind: workspace.kind,
+		referenceDate: workspace.asOf,
+		columns: (workspace.columns || []).map((column, position) => ({
+			id: column.id,
+			name: column.name,
+			type: column.type,
+			options: column.options || [],
+			required: Boolean(column.required),
+			position
+		}))
+	});
+
+	const migrationPayload = database => ({
+		workspaces: (database.workspaces || []).map(workspace => ({
+			id: workspace.id,
+			...workspacePayload(workspace),
+			tasks: (workspace.tasks || []).map(task => ({ id: task.id, values: task.values || {} }))
+		}))
+	});
+
+	const saveLocal = () => {
+		try {
+			localStorage.setItem(storeKey, JSON.stringify(state));
+		} catch {
+			notify('DBには保存しましたが、ブラウザー内の既存データを更新できませんでした。',
+				'The database was updated, but the existing browser data could not be refreshed.');
+		}
+	};
+
+	const putWorkspace = workspace => request(`${api}/${encodeURIComponent(workspace.id)}`, {
+			method: 'PUT',
+			body: JSON.stringify(workspacePayload(workspace))
+		});
+
+	const putTask = (workspaceId, task) => request(taskUrl(workspaceId, task.id), {
+		method: 'PUT', body: JSON.stringify({ values: task.values || {} })
+	});
+
+	const syncWorkspaceNow = async workspace => {
+		await putWorkspace(workspace);
+		for (const task of workspace.tasks || []) await putTask(workspace.id, task);
+	};
+
+	const syncWorkspace = workspace => {
+		if (!workspace?.id) return Promise.resolve();
+		clearTimeout(metadataTimers.get(workspace.id));
+		return new Promise(resolve => {
+			metadataTimers.set(workspace.id, setTimeout(() => {
+				metadataTimers.delete(workspace.id);
+				queue(workspace.id, () => syncWorkspaceNow(workspace)).catch(failure).finally(resolve);
+			}, 200));
+		});
+	};
+
+	const taskUrl = (workspaceId, taskId) =>
+		`${api}/${encodeURIComponent(workspaceId)}/tasks/${encodeURIComponent(taskId)}`;
+
+	const syncTask = (workspaceId, task) => bootstrapPromise.then(() => queue(workspaceId, async () => {
+		const workspace = state?.workspaces.find(item => item.id === workspaceId);
+		if (!workspace) throw new Error('ワークスペースが見つかりません。');
+		await putWorkspace(workspace);
+		await putTask(workspaceId, task);
+		const current = state.workspaces.find(item => item.id === workspaceId);
+		current.tasks = (current.tasks || []).filter(item => item.id !== task.id).concat([task]);
+		saveLocal();
+	})).catch(failure);
+
+	const deleteTask = (workspaceId, taskId) => bootstrapPromise.then(() => queue(workspaceId, async () => {
+		await request(taskUrl(workspaceId, taskId), { method: 'DELETE' });
+		const workspace = state?.workspaces.find(item => item.id === workspaceId);
+		if (workspace) {
+			workspace.tasks = (workspace.tasks || []).filter(item => item.id !== taskId);
+			saveLocal();
+		}
+	})).catch(failure);
+
+	const syncTasks = workspace => bootstrapPromise.then(() => queue(workspace.id, async () => {
+		await putWorkspace(workspace);
+		for (const task of workspace.tasks || []) await putTask(workspace.id, task);
+	})).catch(failure);
+
+	async function start(database, key) {
+		state = database;
+		storeKey = key;
+		bootstrapPromise = (async () => {
+			try {
+				if (localStorage.getItem(migrationKey) !== 'complete') {
+					await request(`${api}/import`, {
+						method: 'POST', body: JSON.stringify(migrationPayload(database))
+					});
+				}
+				for (const workspace of state.workspaces || []) {
+					const tasks = await request(`${api}/${encodeURIComponent(workspace.id)}/tasks`);
+					workspace.tasks = tasks;
+				}
+				active = true;
+				for (const workspace of state.workspaces || []) {
+					await queue(workspace.id, () => syncWorkspaceNow(workspace));
+				}
+				saveLocal();
+				localStorage.setItem(migrationKey, 'complete');
+				notify('ワークスペースとタスクをH2 Databaseと同期しました。',
+					'Workspaces and tasks are synchronized with H2 Database.');
+			} catch (error) {
+				console.error('TaskMail Assist database initialization failed', error);
+				notify('H2 Databaseに接続できません。既存のブラウザー内データは保持しています。',
+					'Cannot connect to H2 Database. Existing browser data is preserved.');
+			}
+		})();
+		return bootstrapPromise;
+	}
+
+	window.TaskMailPersistence = {
+		start,
+		syncWorkspace: workspace => active && syncWorkspace(workspace).catch(failure),
+		syncTask: (workspaceId, task) => syncTask(workspaceId, task).catch(failure),
+		deleteTask: (workspaceId, taskId) => deleteTask(workspaceId, taskId).catch(failure),
+		syncTasks: workspace => syncTasks(workspace).catch(failure),
+		get ready() { return active; }
+	};
+
+	function failure(error) {
+		console.error('TaskMail Assist database operation failed', error);
+		notify('DBへの保存に失敗しました。ブラウザー内のデータは保持されています。',
+			'Database save failed. Your browser data is preserved.');
+	}
+})();
