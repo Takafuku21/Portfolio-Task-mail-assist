@@ -6,6 +6,12 @@ import org.apache.ibatis.annotations.*;
 
 @Mapper
 public interface Phase5Mapper {
+    @Select("SELECT id FROM message_drafts WHERE workspace_id=#{ws} AND id=#{id} FOR UPDATE")
+    String lockDraft(String ws,String id);
+    @Select("SELECT COUNT(*) FROM message_attachments WHERE workspace_id=#{ws} AND draft_id=#{id}")
+    int attachmentCount(String ws,String id);
+    @Select("SELECT payload_json FROM message_drafts WHERE workspace_id=#{ws} AND id=#{id}")
+    String draftPayload(String ws,String id);
     @Select("SELECT COUNT(*) FROM phase5_workspace_init WHERE workspace_id=#{ws}") int initialized(@Param("ws") String ws);
     @Insert("INSERT INTO phase5_workspace_init(workspace_id) VALUES(#{ws})") int markInitialized(@Param("ws") String ws);
     @Select("SELECT id, workspace_id AS workspaceId, name, name_en AS nameEn, position FROM contact_categories WHERE workspace_id=#{ws} ORDER BY position,name")

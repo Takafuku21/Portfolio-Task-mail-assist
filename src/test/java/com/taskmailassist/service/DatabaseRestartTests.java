@@ -44,10 +44,11 @@ class DatabaseRestartTests {
 	}
 
 	@Test
-	void phase5ContactsTemplatesAndDraftsSurviveApplicationContextRestart() {
+	void phase5ContactsTemplatesAndDraftsSurviveApplicationContextRestart() throws Exception {
 		String databasePath = tempDirectory.resolve("phase5-restart-check").toAbsolutePath().toString().replace('\\', '/');
 		String jdbcUrl = "jdbc:h2:file:" + databasePath + ";MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_ON_EXIT=FALSE";
-		String contactId, templateId;
+		String contactId, templateId, documentId, draftId;
+        byte[] savedDocument;
 		try (ConfigurableApplicationContext first = start(jdbcUrl)) {
 			first.getBean(WorkspaceService.class).upsert("phase5-restart", new WorkspaceRequest("Phase 5", "general", LocalDate.of(2026, 12, 14), List.of()));
 			var phase5 = first.getBean(Phase5Service.class);
@@ -55,10 +56,22 @@ class DatabaseRestartTests {
 			contactId = String.valueOf(phase5.contacts("phase5-restart", null, null).get(0).get("id"));
 			var template = phase5.saveTemplate("phase5-restart", "", Map.of("name", "Restart template", "kind", "email", "subject", "Persisted", "body", "Snapshot"));
 			templateId = String.valueOf(template.get("id"));
-			phase5.saveDraft("phase5-restart", "", Map.of("templateId", templateId, "recipientId", contactId, "to", "contact@example.com", "subject", "Saved", "body", "Unchanged snapshot", "taskIds", List.of("R-1")));
+			var savedDraft=phase5.saveDraft("phase5-restart", "", Map.of("templateId", templateId, "recipientId", contactId, "to", "contact@example.com", "subject", "Saved", "body", "Unchanged snapshot", "taskIds", List.of("R-1")));
+            var library=first.getBean(DocumentTemplateService.class);library.library("phase5-restart");
+            first.getBean(TaskService.class).save("phase5-restart","R-1",new TaskWriteRequest(Map.of()));
+            var generate=first.getBean(DocumentGenerationService.class);
+            var req=new com.taskmailassist.model.DocumentSpec.Request("sample-1-ja",List.of("R-1"),Map.of(),Map.of("recipient",contactId),Map.of(),"TEST-1","");
+            var preview=(DocumentGenerationService.Preview)generate.build("phase5-restart",req,false);
+            var confirmed=new com.taskmailassist.model.DocumentSpec.Request(req.templateId(),req.taskIds(),req.recipients(),req.parties(),req.inputs(),req.manualNumber(),preview.confirmation());
+            documentId=((List<?>)generate.build("phase5-restart",confirmed,true)).get(0).toString();
+            savedDocument=(byte[])first.getBean(com.taskmailassist.mapper.DocumentMapper.class).download("phase5-restart",documentId).get("content");
+            draftId=first.getBean(DocumentStorageService.class).newDraft("phase5-restart",documentId);
 		}
 		try (ConfigurableApplicationContext restarted = start(jdbcUrl)) {
 			var phase5 = restarted.getBean(Phase5Service.class);
+            var documents=restarted.getBean(com.taskmailassist.mapper.DocumentMapper.class);
+            assertThat((byte[])documents.download("phase5-restart",documentId).get("content")).isEqualTo(savedDocument);
+            assertThat(documents.attachments("phase5-restart",draftId)).hasSize(1);
 			assertThat(phase5.contacts("phase5-restart", null, null)).hasSize(16);
 			assertThat(phase5.templates("phase5-restart")).extracting("id").contains(templateId);
 			assertThat(phase5.drafts("phase5-restart")).extracting("body").contains("Unchanged snapshot");

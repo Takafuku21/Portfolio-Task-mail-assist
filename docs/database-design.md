@@ -194,3 +194,27 @@ erDiagram
 ```
 
 The one-time marker keeps users from having deleted starter categories or templates silently recreated on the next request. In H2, product mappings currently use `MERGE`; a PostgreSQL migration should replace it with `INSERT ... ON CONFLICT` and use explicit migration scripts.
+
+## Phase 6 additions
+
+Phase 6 uses additive DDL for Office document templates, revision contents, generated file snapshots, and draft attachments. File bytes and metadata are in H2 in the same transaction. Task IDs for a generated document are preserved in its snapshot JSON; there is not yet a normalized generated-document/task join table.
+
+```mermaid
+erDiagram
+  WORKSPACES ||--o{ DOCUMENT_CATEGORIES : owns
+  WORKSPACES ||--o{ DOCUMENT_TEMPLATES : owns
+  DOCUMENT_TEMPLATES ||--o{ DOCUMENT_TEMPLATE_VERSIONS : revisions
+  DOCUMENT_TEMPLATE_VERSIONS o|--o{ GENERATED_DOCUMENTS : source_revision
+  WORKSPACES ||--o{ GENERATED_DOCUMENTS : owns
+  MESSAGE_DRAFTS ||--o{ MESSAGE_ATTACHMENTS : attaches
+  GENERATED_DOCUMENTS ||--o{ MESSAGE_ATTACHMENTS : file
+  WORKSPACES ||--o{ TASKS : owns
+  GENERATED_DOCUMENTS }o..o{ TASKS : ids_in_snapshot
+  DOCUMENT_CATEGORIES { varchar workspace_id PK,FK; varchar id PK; varchar name }
+  DOCUMENT_TEMPLATES { varchar workspace_id PK,FK; varchar id PK; varchar category; integer version; boolean deleted }
+  DOCUMENT_TEMPLATE_VERSIONS { varchar workspace_id PK,FK; varchar template_id PK,FK; integer version PK; text config; bytea content }
+  GENERATED_DOCUMENTS { varchar workspace_id PK,FK; varchar id PK; varchar template_id FK; integer version FK; varchar filename; bytea content; text snapshot }
+  MESSAGE_ATTACHMENTS { varchar workspace_id PK,FK; varchar draft_id PK,FK; varchar document_id PK,FK }
+```
+
+`document_templates.version` points to the current revision; `document_template_versions` retains prior configuration and file bytes. `generated_documents` retains the created output plus its input snapshot, so later template/task changes do not mutate a saved file. `message_attachments` is the workspace-scoped join from a Phase 5 draft to a generated or uploaded file. Deleting a generated file removes its attachment links; deleting a template is a soft delete. H2 DDL uses `BYTEA` and some H2 SQL idioms, so a PostgreSQL rollout needs reviewed migrations and mapper SQL adaptation.

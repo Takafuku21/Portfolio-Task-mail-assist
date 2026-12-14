@@ -141,3 +141,33 @@ CREATE TABLE IF NOT EXISTS phase5_workspace_init (
     initialized_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_phase5_init_workspace FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS document_categories (
+ workspace_id VARCHAR(64) REFERENCES workspaces(id) ON DELETE CASCADE, id VARCHAR(64), name VARCHAR(150) NOT NULL,
+ PRIMARY KEY(workspace_id,id), UNIQUE(workspace_id,name)
+);
+CREATE TABLE IF NOT EXISTS document_templates (
+ workspace_id VARCHAR(64) REFERENCES workspaces(id) ON DELETE CASCADE, id VARCHAR(64), name VARCHAR(180) NOT NULL,
+ category VARCHAR(64), language VARCHAR(2) NOT NULL, favorite BOOLEAN NOT NULL, position INTEGER NOT NULL,
+ version INTEGER NOT NULL, deleted BOOLEAN NOT NULL DEFAULT FALSE, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(workspace_id,id)
+);
+CREATE TABLE IF NOT EXISTS document_template_versions (
+ workspace_id VARCHAR(64), template_id VARCHAR(64), version INTEGER, config TEXT NOT NULL,
+ format VARCHAR(8) NOT NULL, content BYTEA NOT NULL, PRIMARY KEY(workspace_id,template_id,version),
+ FOREIGN KEY(workspace_id,template_id) REFERENCES document_templates(workspace_id,id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS generated_documents (
+ workspace_id VARCHAR(64) REFERENCES workspaces(id) ON DELETE CASCADE, id VARCHAR(64), template_id VARCHAR(64), version INTEGER,
+ doc_number VARCHAR(100), filename VARCHAR(200) NOT NULL, format VARCHAR(8) NOT NULL, size_bytes INTEGER NOT NULL,
+ recipient VARCHAR(64) NOT NULL, snapshot TEXT NOT NULL, content BYTEA NOT NULL, status VARCHAR(30) DEFAULT 'active',
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY(workspace_id,id), UNIQUE(workspace_id,doc_number), UNIQUE(workspace_id,filename),
+ FOREIGN KEY(workspace_id,template_id,version) REFERENCES document_template_versions(workspace_id,template_id,version)
+);
+CREATE TABLE IF NOT EXISTS message_attachments (
+ workspace_id VARCHAR(64), draft_id VARCHAR(64) REFERENCES message_drafts(id) ON DELETE CASCADE, document_id VARCHAR(64),
+ PRIMARY KEY(workspace_id,draft_id,document_id),
+ FOREIGN KEY(workspace_id,document_id) REFERENCES generated_documents(workspace_id,id) ON DELETE CASCADE
+);
+
