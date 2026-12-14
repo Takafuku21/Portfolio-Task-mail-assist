@@ -64,3 +64,80 @@ CREATE TABLE IF NOT EXISTS import_histories (
         REFERENCES workspaces (id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_import_history_workspace_date ON import_histories (workspace_id, imported_at DESC);
+
+-- Phase 5: additive tables. Payload JSON preserves extensibility while stable IDs
+-- keep references independent from user-editable names.
+CREATE TABLE IF NOT EXISTS contact_categories (
+    id VARCHAR(64) PRIMARY KEY,
+    workspace_id VARCHAR(64) NOT NULL,
+    name VARCHAR(120) NOT NULL,
+    name_en VARCHAR(120) NOT NULL DEFAULT '',
+    position INTEGER NOT NULL DEFAULT 0,
+    CONSTRAINT fk_contact_categories_workspace FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE,
+    CONSTRAINT uq_contact_category_name UNIQUE (workspace_id, name)
+);
+CREATE TABLE IF NOT EXISTS contacts (
+    id VARCHAR(64) PRIMARY KEY,
+    workspace_id VARCHAR(64) NOT NULL,
+    category_id VARCHAR(64),
+    company_code VARCHAR(120),
+    company_name VARCHAR(200) NOT NULL,
+    contact_name VARCHAR(200) NOT NULL DEFAULT '',
+    email VARCHAR(320) NOT NULL DEFAULT '',
+    favorite BOOLEAN NOT NULL DEFAULT FALSE,
+    position INTEGER NOT NULL DEFAULT 0,
+    image_data TEXT,
+    payload_json TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_contacts_workspace FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE,
+    CONSTRAINT fk_contacts_category FOREIGN KEY (category_id) REFERENCES contact_categories(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_contacts_workspace_name ON contacts(workspace_id, company_name);
+CREATE TABLE IF NOT EXISTS contact_product_mappings (
+    workspace_id VARCHAR(64) NOT NULL,
+    contact_id VARCHAR(64) NOT NULL,
+    product_key VARCHAR(200) NOT NULL,
+    source_column_id VARCHAR(100) NOT NULL DEFAULT '',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (workspace_id, contact_id, product_key),
+    CONSTRAINT fk_contact_product_contact FOREIGN KEY (contact_id) REFERENCES contacts(id) ON DELETE CASCADE,
+    CONSTRAINT fk_contact_product_workspace FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS message_templates (
+    id VARCHAR(64) PRIMARY KEY,
+    workspace_id VARCHAR(64) NOT NULL,
+    name VARCHAR(200) NOT NULL,
+    category VARCHAR(120) NOT NULL DEFAULT '',
+    language VARCHAR(12) NOT NULL DEFAULT 'ja',
+    kind VARCHAR(20) NOT NULL DEFAULT 'email',
+    favorite BOOLEAN NOT NULL DEFAULT FALSE,
+    position INTEGER NOT NULL DEFAULT 0,
+    payload_json TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_message_templates_workspace FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS message_drafts (
+    id VARCHAR(64) PRIMARY KEY,
+    workspace_id VARCHAR(64) NOT NULL,
+    template_id VARCHAR(64),
+    recipient_id VARCHAR(64),
+    subject VARCHAR(1000) NOT NULL DEFAULT '',
+    body TEXT NOT NULL,
+    language VARCHAR(12) NOT NULL DEFAULT 'ja',
+    status VARCHAR(40) NOT NULL DEFAULT 'draft',
+    task_ids_json TEXT NOT NULL DEFAULT '[]',
+    payload_json TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_message_drafts_workspace FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE,
+    CONSTRAINT fk_message_drafts_template FOREIGN KEY (template_id) REFERENCES message_templates(id) ON DELETE SET NULL,
+    CONSTRAINT fk_message_drafts_recipient FOREIGN KEY (recipient_id) REFERENCES contacts(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_message_drafts_workspace_date ON message_drafts(workspace_id, updated_at DESC);
+CREATE TABLE IF NOT EXISTS phase5_workspace_init (
+    workspace_id VARCHAR(64) PRIMARY KEY,
+    initialized_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_phase5_init_workspace FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE
+);

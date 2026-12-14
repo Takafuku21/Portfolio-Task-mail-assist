@@ -166,3 +166,31 @@ erDiagram
 ## H2の確認
 
 起動後に <http://localhost:8080/h2-console/> を開き、JDBC URLを`jdbc:h2:file:./data/taskmailassist;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_ON_EXIT=FALSE`、ユーザー名を`sa`、パスワードを空欄にして接続します。H2のデータファイルはプロジェクトの`data/`に作成され、Git管理対象外です。デプロイ先で永続ディスクがない場合は再起動後の永続性が保証されないため、PostgreSQLまたは永続ディスクを接続してください。
+
+## Phase 5 additions
+
+Phase 5 adds only tables using `CREATE TABLE IF NOT EXISTS`; it does not remove or rewrite existing rows. Contacts, categories, templates and drafts are workspace-scoped. Flexible user-defined attributes are stored in `payload_json`; stable references use generated IDs.
+
+```mermaid
+erDiagram
+  WORKSPACES ||--o{ CONTACT_CATEGORIES : owns
+  WORKSPACES ||--o{ CONTACTS : owns
+  CONTACT_CATEGORIES o|--o{ CONTACTS : classifies
+  WORKSPACES ||--o{ CONTACT_PRODUCT_MAPPINGS : owns
+  CONTACTS ||--o{ CONTACT_PRODUCT_MAPPINGS : links
+  WORKSPACES ||--o{ MESSAGE_TEMPLATES : owns
+  WORKSPACES ||--o{ MESSAGE_DRAFTS : owns
+  MESSAGE_TEMPLATES o|--o{ MESSAGE_DRAFTS : source
+  CONTACTS o|--o{ MESSAGE_DRAFTS : recipient
+  WORKSPACES ||--o| PHASE5_WORKSPACE_INIT : seeds_once
+  WORKSPACES ||--o{ TASKS : contains
+  WORKSPACES ||--o{ WORKSPACE_COLUMNS : defines
+  CONTACTS { varchar id PK; varchar workspace_id FK; varchar category_id FK; varchar company_code; varchar company_name; varchar email; text payload_json }
+  CONTACT_CATEGORIES { varchar id PK; varchar workspace_id FK; varchar name; integer position }
+  CONTACT_PRODUCT_MAPPINGS { varchar workspace_id PK,FK; varchar contact_id PK,FK; varchar product_key PK; varchar source_column_id }
+  MESSAGE_TEMPLATES { varchar id PK; varchar workspace_id FK; varchar name; varchar language; varchar kind; text payload_json }
+  MESSAGE_DRAFTS { varchar id PK; varchar workspace_id FK; varchar template_id FK; varchar recipient_id FK; text task_ids_json; text body; text payload_json }
+  PHASE5_WORKSPACE_INIT { varchar workspace_id PK,FK; timestamp initialized_at }
+```
+
+The one-time marker keeps users from having deleted starter categories or templates silently recreated on the next request. In H2, product mappings currently use `MERGE`; a PostgreSQL migration should replace it with `INSERT ... ON CONFLICT` and use explicit migration scripts.

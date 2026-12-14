@@ -44,6 +44,28 @@ class DatabaseRestartTests {
 	}
 
 	@Test
+	void phase5ContactsTemplatesAndDraftsSurviveApplicationContextRestart() {
+		String databasePath = tempDirectory.resolve("phase5-restart-check").toAbsolutePath().toString().replace('\\', '/');
+		String jdbcUrl = "jdbc:h2:file:" + databasePath + ";MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_ON_EXIT=FALSE";
+		String contactId, templateId;
+		try (ConfigurableApplicationContext first = start(jdbcUrl)) {
+			first.getBean(WorkspaceService.class).upsert("phase5-restart", new WorkspaceRequest("Phase 5", "general", LocalDate.of(2026, 12, 14), List.of()));
+			var phase5 = first.getBean(Phase5Service.class);
+			assertThat(phase5.contacts("phase5-restart", null, null)).hasSize(16);
+			contactId = String.valueOf(phase5.contacts("phase5-restart", null, null).get(0).get("id"));
+			var template = phase5.saveTemplate("phase5-restart", "", Map.of("name", "Restart template", "kind", "email", "subject", "Persisted", "body", "Snapshot"));
+			templateId = String.valueOf(template.get("id"));
+			phase5.saveDraft("phase5-restart", "", Map.of("templateId", templateId, "recipientId", contactId, "to", "contact@example.com", "subject", "Saved", "body", "Unchanged snapshot", "taskIds", List.of("R-1")));
+		}
+		try (ConfigurableApplicationContext restarted = start(jdbcUrl)) {
+			var phase5 = restarted.getBean(Phase5Service.class);
+			assertThat(phase5.contacts("phase5-restart", null, null)).hasSize(16);
+			assertThat(phase5.templates("phase5-restart")).extracting("id").contains(templateId);
+			assertThat(phase5.drafts("phase5-restart")).extracting("body").contains("Unchanged snapshot");
+		}
+	}
+
+	@Test
 	void oldFileSchemaGainsVisibilityWithoutLosingRows() throws Exception {
 		String path = tempDirectory.resolve("old-schema").toAbsolutePath().toString().replace('\\', '/');
 		String jdbcUrl = "jdbc:h2:file:" + path

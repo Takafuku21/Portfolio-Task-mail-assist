@@ -42,6 +42,11 @@ public class WorkspaceService {
 		return workspaceMapper.findAll();
 	}
 
+	public List<WorkspaceColumn> columns(String workspaceId) {
+		if (workspaceMapper.findById(workspaceId) == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+		return workspaceMapper.findColumns(workspaceId);
+	}
+
 	@Transactional
 	public WorkspaceColumn addColumn(String workspaceId, WorkspaceColumnRequest request) {
 		WorkspaceRecord workspace = workspaceMapper.findById(workspaceId);
