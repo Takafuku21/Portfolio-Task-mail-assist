@@ -218,3 +218,26 @@ erDiagram
 ```
 
 `document_templates.version` points to the current revision; `document_template_versions` retains prior configuration and file bytes. `generated_documents` retains the created output plus its input snapshot, so later template/task changes do not mutate a saved file. `message_attachments` is the workspace-scoped join from a Phase 5 draft to a generated or uploaded file. Deleting a generated file removes its attachment links; deleting a template is a soft delete. H2 DDL uses `BYTEA` and some H2 SQL idioms, so a PostgreSQL rollout needs reviewed migrations and mapper SQL adaptation.
+
+## Phase 7 additions (initial implementation)
+
+These tables are additive and workspace-scoped. Conditions and actions are JSON payloads so several ordered items can be linked to one rule without executing user-authored code. Scheduled executions have a unique workspace/dedupe key. Task change events are prepared for Phase 4 integration; event writers are not connected yet.
+
+```mermaid
+erDiagram
+  WORKSPACES ||--o{ TIMERS : owns
+  WORKSPACES ||--o{ REMINDERS : owns
+  WORKSPACES ||--o{ NOTIFICATIONS : owns
+  WORKSPACES ||--o{ AUTOMATION_RULES : owns
+  WORKSPACES ||--o{ AUTOMATION_EXECUTIONS : records
+  AUTOMATION_RULES o|--o{ AUTOMATION_EXECUTIONS : runs
+  WORKSPACES ||--o{ TASK_CHANGE_EVENTS : records
+  TIMERS { varchar id PK; varchar workspace_id FK; varchar task_id; bigint duration_seconds; bigint remaining_seconds; varchar status; timestamp due_at }
+  REMINDERS { varchar id PK; varchar workspace_id FK; varchar task_id; timestamp notify_at; boolean enabled; timestamp notified_at }
+  NOTIFICATIONS { varchar id PK; varchar workspace_id FK; varchar source_type; varchar source_id; timestamp acknowledged_at }
+  AUTOMATION_RULES { varchar id PK; varchar workspace_id FK; varchar trigger_type; text config_json; text conditions_json; text actions_json; boolean enabled; timestamp next_run_at }
+  AUTOMATION_EXECUTIONS { varchar id PK; varchar workspace_id FK; varchar rule_id FK; varchar dedupe_key UK; varchar status; integer target_count; integer draft_count }
+  TASK_CHANGE_EVENTS { varchar id PK; varchar workspace_id FK; varchar task_id; varchar column_id; text before_value; text after_value; varchar event_key UK }
+```
+
+The current `automation_executions.rule_id` is a nullable logical reference rather than a database foreign key, so execution history can survive rule deletion. H2 `TIMESTAMP` fields are interpreted as Asia/Tokyo local business times in this initial version. For PostgreSQL migration, review timezone-aware column types, JSONB, and unique constraint behavior.

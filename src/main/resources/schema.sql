@@ -171,3 +171,51 @@ CREATE TABLE IF NOT EXISTS message_attachments (
  FOREIGN KEY(workspace_id,document_id) REFERENCES generated_documents(workspace_id,id) ON DELETE CASCADE
 );
 
+-- Phase 7: additive tables. Existing task, draft and document data is preserved.
+CREATE TABLE IF NOT EXISTS timers (
+ id VARCHAR(64) PRIMARY KEY, workspace_id VARCHAR(64) NOT NULL, task_id VARCHAR(64),
+ duration_seconds BIGINT NOT NULL, remaining_seconds BIGINT NOT NULL, status VARCHAR(20) NOT NULL,
+ started_at TIMESTAMP, due_at TIMESTAMP, completed_at TIMESTAMP, action_json TEXT NOT NULL DEFAULT '{}',
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT fk_timers_workspace FOREIGN KEY(workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_timers_due ON timers(status,due_at);
+CREATE TABLE IF NOT EXISTS reminders (
+ id VARCHAR(64) PRIMARY KEY, workspace_id VARCHAR(64) NOT NULL, task_id VARCHAR(64), title VARCHAR(200) NOT NULL,
+ body VARCHAR(2000) NOT NULL DEFAULT '', notify_at TIMESTAMP NOT NULL, enabled BOOLEAN NOT NULL DEFAULT TRUE,
+ notified_at TIMESTAMP, acknowledged_at TIMESTAMP, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT fk_reminders_workspace FOREIGN KEY(workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_reminders_due ON reminders(enabled,notified_at,notify_at);
+CREATE TABLE IF NOT EXISTS notifications (
+ id VARCHAR(64) PRIMARY KEY, workspace_id VARCHAR(64) NOT NULL, source_type VARCHAR(30) NOT NULL,
+ source_id VARCHAR(64) NOT NULL, title VARCHAR(200) NOT NULL, body VARCHAR(2000) NOT NULL DEFAULT '',
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, acknowledged_at TIMESTAMP,
+ CONSTRAINT fk_notifications_workspace FOREIGN KEY(workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE,
+ CONSTRAINT uq_notification_source UNIQUE(workspace_id,source_type,source_id)
+);
+CREATE TABLE IF NOT EXISTS automation_rules (
+ id VARCHAR(64) PRIMARY KEY, workspace_id VARCHAR(64) NOT NULL, name VARCHAR(200) NOT NULL,
+ trigger_type VARCHAR(40) NOT NULL, config_json TEXT NOT NULL DEFAULT '{}', conditions_json TEXT NOT NULL DEFAULT '[]',
+ actions_json TEXT NOT NULL DEFAULT '[]', enabled BOOLEAN NOT NULL DEFAULT FALSE, next_run_at TIMESTAMP,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT fk_automation_rules_workspace FOREIGN KEY(workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS automation_executions (
+ id VARCHAR(64) PRIMARY KEY, rule_id VARCHAR(64), workspace_id VARCHAR(64) NOT NULL, trigger_type VARCHAR(40) NOT NULL,
+ scheduled_at TIMESTAMP, started_at TIMESTAMP NOT NULL, finished_at TIMESTAMP, status VARCHAR(20) NOT NULL,
+ dedupe_key VARCHAR(200) NOT NULL, target_count INTEGER NOT NULL DEFAULT 0, draft_count INTEGER NOT NULL DEFAULT 0,
+ document_count INTEGER NOT NULL DEFAULT 0, retry_count INTEGER NOT NULL DEFAULT 0, error_reason VARCHAR(1000),
+ CONSTRAINT fk_executions_workspace FOREIGN KEY(workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE,
+ CONSTRAINT uq_execution_dedupe UNIQUE(workspace_id,dedupe_key)
+);
+CREATE INDEX IF NOT EXISTS idx_executions_recent ON automation_executions(workspace_id,started_at DESC);
+CREATE TABLE IF NOT EXISTS task_change_events (
+ id VARCHAR(64) PRIMARY KEY, workspace_id VARCHAR(64) NOT NULL, task_id VARCHAR(64) NOT NULL,
+ source_type VARCHAR(30) NOT NULL, column_id VARCHAR(100), before_value TEXT, after_value TEXT,
+ event_key VARCHAR(200) NOT NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT fk_change_events_workspace FOREIGN KEY(workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE,
+ CONSTRAINT uq_change_event UNIQUE(workspace_id,event_key)
+);
+CREATE INDEX IF NOT EXISTS idx_change_events_ws_date ON task_change_events(workspace_id,created_at DESC);
+
