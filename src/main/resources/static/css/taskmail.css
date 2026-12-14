@@ -81,3 +81,131 @@ dialog.template-dialog{width:min(980px,96vw);max-height:92vh}
 .tm-step-section .varlist{padding-top:8px}
 @media(max-width:870px){.tm-picker-row{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr)}.tm-picker-row .tm-order{grid-column:1/-1;justify-content:flex-end}}
 @media(max-width:680px){dialog.template-dialog{padding:13px;width:97vw;max-height:94vh}.tm-template-cards{grid-template-columns:1fr}.tm-picker-row{grid-template-columns:1fr 1fr;gap:8px}.tm-picker-row .tm-picker-label{grid-column:1/-1}.tm-picker-row .tm-order{grid-column:1/-1}.tm-step-section{padding:11px}.tm-picker-row input[type=text]{font-size:14px}}
+
+/* Task list: keep search, sort, bulk actions and page actions in one compact row. */
+.tm-task-tools{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:8px;
+  min-width:0;
+  margin-left:auto;
+  flex-wrap:nowrap;
+  overflow-x:auto;
+  scrollbar-width:thin;
+}
+.tm-task-tools>.row{flex:none;flex-wrap:nowrap}
+.tm-task-search{
+  display:flex;
+  align-items:end;
+  gap:6px;
+  flex:none;
+  margin:0;
+}
+.tm-task-search>div{flex:none!important;min-width:150px!important;width:150px}
+.tm-task-search label{margin-bottom:2px}
+.tm-task-search input{height:36px;min-height:36px;padding:7px 9px}
+.tm-task-search #clearFilter{height:36px;min-height:36px;padding:6px 9px}
+.tm-task-secondary{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex:none;
+}
+.tm-task-secondary label{display:none}
+.tm-task-secondary select{
+  width:auto;
+  max-width:145px;
+  height:36px;
+  min-height:36px;
+  padding:6px 8px;
+  font-size:12px;
+}
+.tm-task-secondary #bulkStatusValue{max-width:120px}
+.tm-task-secondary button{height:36px;min-height:36px;padding:6px 9px;font-size:12px}
+.tm-task-tools button[data-go],.tm-task-tools button.primary,.tm-task-tools button[data-task]{height:36px;min-height:36px;padding:6px 9px;font-size:12px}
+@media(max-width:1300px){
+  #view>.card>.head{align-items:flex-start}
+  .tm-task-tools{max-width:70%;flex-wrap:wrap;overflow-x:visible}
+}
+@media(max-width:680px){
+  #view>.card>.head{display:grid;grid-template-columns:1fr}
+  .tm-task-tools{
+    display:grid;
+    grid-template-columns:1fr;
+    justify-content:stretch;
+    max-width:none;
+    width:100%;
+    margin-left:0;
+    overflow:visible;
+  }
+  .tm-task-search{display:grid!important;grid-template-columns:minmax(0,1fr) auto;width:100%}
+  .tm-task-search>div{width:auto!important;min-width:0!important}
+  .tm-task-secondary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  .tm-task-secondary select,.tm-task-secondary #bulkStatusValue{max-width:none;width:100%}
+  .tm-task-secondary button{width:100%}
+  .tm-task-tools>.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+  .tm-task-tools>.row button{width:100%;overflow:hidden;text-overflow:ellipsis}
+}
+
+/* Compact task rows: keep 10 records visible without wasting vertical space. */
+#view > .card .desktop.tablewrap{
+  max-height: calc(10 * 34px + 34px);
+  overflow:auto;
+  scrollbar-width:thin;
+}
+#view > .card .desktop.tablewrap table{
+  font-size:12px;
+  line-height:1.25;
+}
+#view > .card .desktop.tablewrap th{
+  height:34px;
+  padding-top:3px;
+  padding-bottom:3px;
+}
+#view > .card .desktop.tablewrap td{
+  height:34px;
+  padding:3px 8px;
+  vertical-align:middle;
+}
+#view > .card .desktop.tablewrap th button{
+  min-height:28px;
+  height:28px;
+  padding:2px 6px;
+  line-height:1.1;
+}
+#view > .card .desktop.tablewrap td input[type="checkbox"]{
+  width:16px;
+  height:16px;
+  margin:0;
+  vertical-align:middle;
+}
+#view > .card .desktop.tablewrap td .smallbtn,
+#view > .card .desktop.tablewrap td button{
+  min-height:28px;
+  height:28px;
+  padding:2px 7px;
+  line-height:1.1;
+  font-size:11px;
+}
+@media(min-width:681px){
+  #view > .card{
+    padding:14px 16px;
+  }
+  #view > .card > .head{
+    margin-bottom:8px;
+  }
+  #view > .card > .head h2{
+    margin-bottom:0;
+  }
+  #view > .card > .row.between{
+    margin-top:-4px;
+    margin-bottom:6px;
+  }
+  #view > .card #related{
+    display:none;
+  }
+  #view > .card .tablewrap{
+    border-radius:8px;
+  }
+}

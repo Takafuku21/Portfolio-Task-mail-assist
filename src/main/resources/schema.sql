@@ -219,3 +219,46 @@ CREATE TABLE IF NOT EXISTS task_change_events (
 );
 CREATE INDEX IF NOT EXISTS idx_change_events_ws_date ON task_change_events(workspace_id,created_at DESC);
 
+-- Phase 8: external draft integration. Tokens are encrypted application data and are never sent to JavaScript.
+CREATE TABLE IF NOT EXISTS mail_provider_accounts (
+ id VARCHAR(64) PRIMARY KEY, workspace_id VARCHAR(64) NOT NULL, provider VARCHAR(20) NOT NULL,
+ account_key VARCHAR(320) NOT NULL, display_email VARCHAR(320) NOT NULL DEFAULT '', mode VARCHAR(20) NOT NULL,
+ encrypted_access_token TEXT, encrypted_refresh_token TEXT, token_expires_at TIMESTAMP,
+ scopes_json TEXT NOT NULL DEFAULT '[]', status VARCHAR(30) NOT NULL DEFAULT 'CONNECTED',
+ last_connected_at TIMESTAMP, last_error VARCHAR(1000), created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT fk_mail_accounts_workspace FOREIGN KEY(workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE,
+ CONSTRAINT uq_mail_account UNIQUE(workspace_id,provider,account_key)
+);
+CREATE TABLE IF NOT EXISTS external_draft_mappings (
+ id VARCHAR(64) PRIMARY KEY, workspace_id VARCHAR(64) NOT NULL, draft_id VARCHAR(64) NOT NULL,
+ provider VARCHAR(20) NOT NULL, account_id VARCHAR(64) NOT NULL, external_draft_id VARCHAR(320),
+ draft_version VARCHAR(128) NOT NULL, status VARCHAR(30) NOT NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, error_reason VARCHAR(1000),
+ CONSTRAINT fk_external_mapping_workspace FOREIGN KEY(workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE,
+ CONSTRAINT fk_external_mapping_account FOREIGN KEY(account_id) REFERENCES mail_provider_accounts(id) ON DELETE CASCADE,
+ CONSTRAINT uq_external_mapping UNIQUE(workspace_id,draft_id,provider,account_id,draft_version)
+);
+CREATE INDEX IF NOT EXISTS idx_external_mapping_draft ON external_draft_mappings(workspace_id,draft_id,provider);
+CREATE TABLE IF NOT EXISTS external_draft_attachments (
+ id VARCHAR(64) PRIMARY KEY, mapping_id VARCHAR(64) NOT NULL, document_id VARCHAR(64), filename VARCHAR(240) NOT NULL,
+ size_bytes INTEGER NOT NULL, status VARCHAR(30) NOT NULL, external_attachment_id VARCHAR(320), error_reason VARCHAR(1000),
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT fk_external_attachment_mapping FOREIGN KEY(mapping_id) REFERENCES external_draft_mappings(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS mail_integration_histories (
+ id VARCHAR(64) PRIMARY KEY, workspace_id VARCHAR(64) NOT NULL, draft_id VARCHAR(64), provider VARCHAR(20) NOT NULL,
+ account_id VARCHAR(64), operation VARCHAR(30) NOT NULL, status VARCHAR(30) NOT NULL, external_draft_id VARCHAR(320),
+ attachment_count INTEGER NOT NULL DEFAULT 0, error_reason VARCHAR(1000), created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT fk_mail_history_workspace FOREIGN KEY(workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS mail_integration_jobs (
+ id VARCHAR(64) PRIMARY KEY, workspace_id VARCHAR(64) NOT NULL, draft_id VARCHAR(64) NOT NULL,
+ provider VARCHAR(20) NOT NULL, account_id VARCHAR(64) NOT NULL, status VARCHAR(30) NOT NULL,
+ attempts INTEGER NOT NULL DEFAULT 0, idempotency_key VARCHAR(240) NOT NULL, last_error VARCHAR(1000),
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT fk_mail_job_workspace FOREIGN KEY(workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE,
+ CONSTRAINT fk_mail_job_account FOREIGN KEY(account_id) REFERENCES mail_provider_accounts(id) ON DELETE CASCADE,
+ CONSTRAINT uq_mail_job_key UNIQUE(workspace_id,idempotency_key)
+);
+

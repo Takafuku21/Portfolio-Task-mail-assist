@@ -1,0 +1,26 @@
+package com.taskmailassist.mapper;
+
+import java.util.List;
+import java.util.Map;
+import org.apache.ibatis.annotations.*;
+
+@Mapper
+public interface MailIntegrationMapper {
+    @Select("SELECT id,workspace_id AS workspaceId,provider,account_key AS accountKey,display_email AS displayEmail,mode,status,last_connected_at AS lastConnectedAt,last_error AS lastError,scopes_json AS scopesJson FROM mail_provider_accounts WHERE workspace_id=#{ws} ORDER BY provider,display_email")
+    List<Map<String,Object>> accounts(String ws);
+    @Select("SELECT id,workspace_id AS workspaceId,provider,account_key AS accountKey,display_email AS displayEmail,mode,status,last_connected_at AS lastConnectedAt,last_error AS lastError,encrypted_access_token AS encryptedAccessToken,encrypted_refresh_token AS encryptedRefreshToken,token_expires_at AS tokenExpiresAt,scopes_json AS scopesJson FROM mail_provider_accounts WHERE workspace_id=#{ws} AND id=#{id}")
+    Map<String,Object> account(@Param("ws")String ws,@Param("id")String id);
+    @Select("SELECT id,workspace_id AS workspaceId,provider,account_key AS accountKey,display_email AS displayEmail,mode,status,last_connected_at AS lastConnectedAt,last_error AS lastError,encrypted_access_token AS encryptedAccessToken,encrypted_refresh_token AS encryptedRefreshToken,token_expires_at AS tokenExpiresAt,scopes_json AS scopesJson FROM mail_provider_accounts WHERE workspace_id=#{ws} AND provider=#{provider} AND account_key=#{accountKey}") Map<String,Object> accountByKey(@Param("ws")String ws,@Param("provider")String provider,@Param("accountKey")String accountKey);
+    @Insert("INSERT INTO mail_provider_accounts(id,workspace_id,provider,account_key,display_email,mode,encrypted_access_token,encrypted_refresh_token,token_expires_at,scopes_json,status,last_connected_at,last_error) VALUES(#{id},#{ws},#{provider},#{accountKey},#{email},#{mode},#{access},#{refresh},#{expires},#{scopes},#{status},CURRENT_TIMESTAMP,NULL)") int addAccount(Map<String,Object> p);
+    @Update("UPDATE mail_provider_accounts SET status=#{status},last_error=#{error},updated_at=CURRENT_TIMESTAMP WHERE workspace_id=#{ws} AND id=#{id}") int updateAccountStatus(Map<String,Object> p);
+    @Update("UPDATE mail_provider_accounts SET encrypted_access_token=#{access},encrypted_refresh_token=#{refresh},token_expires_at=#{expires},scopes_json=#{scopes},display_email=#{email},status=#{status},last_error=NULL,updated_at=CURRENT_TIMESTAMP WHERE workspace_id=#{ws} AND id=#{id}") int updateOAuthAccount(Map<String,Object> p);
+    @Delete("DELETE FROM mail_provider_accounts WHERE workspace_id=#{ws} AND id=#{id}") int deleteAccount(@Param("ws")String ws,@Param("id")String id);
+    @Select("SELECT id,workspace_id AS workspaceId,draft_id AS draftId,provider,account_id AS accountId,external_draft_id AS externalDraftId,draft_version AS draftVersion,status,created_at AS createdAt,updated_at AS updatedAt,error_reason AS errorReason FROM external_draft_mappings WHERE workspace_id=#{ws} ORDER BY updated_at DESC") List<Map<String,Object>> mappings(String ws);
+    @Select("SELECT id,workspace_id AS workspaceId,draft_id AS draftId,provider,account_id AS accountId,external_draft_id AS externalDraftId,draft_version AS draftVersion,status,error_reason AS errorReason FROM external_draft_mappings WHERE workspace_id=#{ws} AND draft_id=#{draft} AND provider=#{provider} AND account_id=#{accountId} AND draft_version=#{version}") Map<String,Object> mapping(Map<String,Object> p);
+    @Insert("INSERT INTO external_draft_mappings(id,workspace_id,draft_id,provider,account_id,external_draft_id,draft_version,status,error_reason) VALUES(#{id},#{ws},#{draftId},#{provider},#{accountId},#{externalId},#{version},#{status},#{error})") int addMapping(Map<String,Object> p);
+    @Update("UPDATE external_draft_mappings SET external_draft_id=#{externalId},status=#{status},updated_at=CURRENT_TIMESTAMP,error_reason=#{error} WHERE id=#{id}") int updateMapping(Map<String,Object> p);
+    @Insert("INSERT INTO external_draft_attachments(id,mapping_id,document_id,filename,size_bytes,status,external_attachment_id,error_reason) VALUES(#{id},#{mappingId},#{documentId},#{filename},#{size},#{status},#{externalAttachmentId},#{error})") int addAttachment(Map<String,Object> p);
+    @Select("SELECT id,document_id AS documentId,filename,size_bytes AS sizeBytes,status,external_attachment_id AS externalAttachmentId,error_reason AS errorReason FROM external_draft_attachments WHERE mapping_id=#{mappingId} ORDER BY created_at") List<Map<String,Object>> attachments(String mappingId);
+    @Insert("INSERT INTO mail_integration_histories(id,workspace_id,draft_id,provider,account_id,operation,status,external_draft_id,attachment_count,error_reason) VALUES(#{id},#{ws},#{draftId},#{provider},#{accountId},#{operation},#{status},#{externalId},#{attachmentCount},#{error})") int addHistory(Map<String,Object> p);
+    @Select("SELECT id,workspace_id AS workspaceId,draft_id AS draftId,provider,account_id AS accountId,operation,status,external_draft_id AS externalDraftId,attachment_count AS attachmentCount,error_reason AS errorReason,created_at AS createdAt FROM mail_integration_histories WHERE workspace_id=#{ws} ORDER BY created_at DESC LIMIT 200") List<Map<String,Object>> histories(String ws);
+}

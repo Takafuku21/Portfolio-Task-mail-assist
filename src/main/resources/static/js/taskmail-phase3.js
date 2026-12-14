@@ -44,10 +44,21 @@
   tasks=function(){
     oldTasks();
     const w=W(), rows=visible(), toolbar=document.createElement('div');
-    toolbar.className='row'; toolbar.style.flexWrap='wrap';
+    toolbar.className='tm-task-secondary';
+    toolbar.style.flexWrap='nowrap';
     const status=w.columns.find(c=>c.id==='status'&&c.type==='select')||w.columns.find(c=>c.type==='select'&&/状態|status/i.test(c.name));
     toolbar.innerHTML=`<label for="taskSort">並べ替え</label><select id="taskSort"><option value="">登録順</option>${w.columns.map(c=>`<option value="${E(c.id)}" ${sortColumn===c.id?'selected':''}>${E(c.name)}</option>`).join('')}</select><select id="taskSortDirection"><option value="asc" ${sortDirection==='asc'?'selected':''}>昇順</option><option value="desc" ${sortDirection==='desc'?'selected':''}>降順</option></select><button class="smallbtn" id="bulkDelete" ${selected.size?'':'disabled'}>一括削除</button>${status?`<select id="bulkStatusValue"><option value="">状態を選択</option>${status.options.map(x=>`<option value="${E(x)}">${E(x)}</option>`).join('')}</select><button class="smallbtn" id="bulkStatus" ${selected.size?'':'disabled'}>一括ステータス更新</button>`:''}`;
-    $('view').querySelector('.toolbar').after(toolbar);
+    const head=$('view').querySelector('.card > .head');
+    const searchToolbar=$('view').querySelector('.toolbar');
+    const actionRow=head?.querySelector(':scope > .row');
+    if(head&&searchToolbar&&toolbar){
+      searchToolbar.className='tm-task-search';
+      const tools=document.createElement('div');
+      tools.className='tm-task-tools';
+      tools.append(searchToolbar,toolbar);
+      if(actionRow)tools.append(actionRow);
+      head.append(tools);
+    }
     $('taskSort').onchange=e=>{sortColumn=e.target.value;tasks()};
     $('taskSortDirection').onchange=e=>{sortDirection=e.target.value;tasks()};
     $('bulkDelete').onclick=async()=>{

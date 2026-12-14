@@ -29,6 +29,7 @@ public interface DocumentMapper {
     @Select("SELECT recipient_id FROM message_drafts WHERE workspace_id=#{ws} AND id=#{draft} FOR UPDATE") String draftRecipient(String ws,String draft);
     @Select("SELECT recipient FROM generated_documents WHERE workspace_id=#{ws} AND id=#{id}") String recipient(String ws,String id);
     @Select("SELECT g.id,g.filename,g.size_bytes FROM message_attachments a JOIN generated_documents g ON g.workspace_id=a.workspace_id AND g.id=a.document_id WHERE a.workspace_id=#{ws} AND draft_id=#{draft}") List<Map<String,Object>> attachments(String ws,String draft);
+    @Select("SELECT g.id,g.filename,g.format,g.size_bytes AS sizeBytes,g.content FROM message_attachments a JOIN generated_documents g ON g.workspace_id=a.workspace_id AND g.id=a.document_id WHERE a.workspace_id=#{ws} AND a.draft_id=#{draft} ORDER BY g.created_at") List<Map<String,Object>> attachmentFiles(@Param("ws")String ws,@Param("draft")String draft);
     @Insert("INSERT INTO message_attachments VALUES(#{ws},#{draft},#{id})") void attach(String ws,String draft,String id);
     @Delete("DELETE FROM message_attachments WHERE workspace_id=#{ws} AND draft_id=#{draft} AND document_id=#{id}") void detach(String ws,String draft,String id);
 }
