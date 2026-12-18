@@ -14,6 +14,8 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@org.springframework.security.test.context.support.WithMockUser(username="test-admin",roles={"ADMIN"})
+@org.springframework.context.annotation.Import(LegacyAuthenticatedMockMvcConfig.class)
 class HomeControllerTests {
 
 	@Autowired

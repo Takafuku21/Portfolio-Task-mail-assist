@@ -21,8 +21,11 @@ public interface WorkspaceMapper {
 	@Select("SELECT id, name, kind, reference_date AS referenceDate FROM workspaces ORDER BY created_at, id")
 	List<WorkspaceRecord> findAll();
 
-	@Insert("INSERT INTO workspaces (id, name, kind, reference_date) VALUES (#{id}, #{name}, #{kind}, #{referenceDate})")
-	int insert(WorkspaceRecord workspace);
+	@Select("SELECT id, name, kind, reference_date AS referenceDate FROM workspaces WHERE owner_user_id=#{ownerUserId} ORDER BY created_at,id")
+	List<WorkspaceRecord> findOwned(@Param("ownerUserId") String ownerUserId);
+
+	@Insert("INSERT INTO workspaces (id, name, kind, reference_date, owner_user_id) VALUES (#{workspace.id}, #{workspace.name}, #{workspace.kind}, #{workspace.referenceDate}, #{ownerUserId})")
+	int insert(@Param("workspace") WorkspaceRecord workspace, @Param("ownerUserId") String ownerUserId);
 
 	@Update("UPDATE workspaces SET name = #{name}, kind = #{kind}, reference_date = #{referenceDate}, updated_at = CURRENT_TIMESTAMP WHERE id = #{id}")
 	int update(WorkspaceRecord workspace);

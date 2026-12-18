@@ -23,14 +23,16 @@ public class OutlookOAuthCallbackController {
         String savedState=String.valueOf(session.getAttribute("OUTLOOK_OAUTH_STATE"));
         String workspace=String.valueOf(session.getAttribute("OUTLOOK_OAUTH_WORKSPACE"));
         String verifier=String.valueOf(session.getAttribute("OUTLOOK_OAUTH_VERIFIER"));
+        String savedUser=String.valueOf(session.getAttribute("OUTLOOK_OAUTH_USER"));
         session.removeAttribute("OUTLOOK_OAUTH_STATE");
         session.removeAttribute("OUTLOOK_OAUTH_WORKSPACE");
         session.removeAttribute("OUTLOOK_OAUTH_VERIFIER");
+        session.removeAttribute("OUTLOOK_OAUTH_USER");
         if(state==null||savedState.equals("null")||!savedState.equals(state))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid OAuth state");
         if(error!=null)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Microsoft authorization denied: "+(errorDescription==null?error:errorDescription));
-        if(code==null||code.isBlank()||workspace.equals("null")||verifier.equals("null"))
+        if(code==null||code.isBlank()||workspace.equals("null")||verifier.equals("null")||savedUser.equals("null")||!savedUser.equals(org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication().getName()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid Microsoft authorization callback");
         service.outlookCallback(workspace,code,verifier);
         return new RedirectView("/?mail=outlook-connected&workspace="+workspace);

@@ -7,6 +7,21 @@ CREATE TABLE IF NOT EXISTS workspaces (
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS app_users (
+    id VARCHAR(64) PRIMARY KEY,
+    login_id VARCHAR(120) NOT NULL UNIQUE,
+    password_hash VARCHAR(200) NOT NULL,
+    role VARCHAR(20) NOT NULL,
+    enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    must_change_password BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+ALTER TABLE workspaces ADD COLUMN IF NOT EXISTS owner_user_id VARCHAR(64);
+ALTER TABLE workspaces ADD CONSTRAINT IF NOT EXISTS fk_workspaces_owner FOREIGN KEY (owner_user_id) REFERENCES app_users(id) ON DELETE RESTRICT;
+CREATE INDEX IF NOT EXISTS idx_workspaces_owner ON workspaces(owner_user_id);
+
 CREATE TABLE IF NOT EXISTS workspace_columns (
     workspace_id VARCHAR(64) NOT NULL,
     column_id VARCHAR(100) NOT NULL,

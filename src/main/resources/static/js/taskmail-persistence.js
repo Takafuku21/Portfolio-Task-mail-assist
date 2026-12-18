@@ -1,6 +1,6 @@
 (() => {
 	const api = '/api/workspaces';
-	const migrationKey = 'taskmail-h2-import-v1';
+	const migrationKey = `taskmail-h2-import-v1-${document.body.dataset.userId||'anonymous'}`;
 	let state;
 	let storeKey;
 	let bootstrapPromise = Promise.resolve();
@@ -27,7 +27,7 @@
 		});
 		if (!response.ok) {
 			const detail = await response.text();
-			throw new Error(detail || `HTTP ${response.status}`);
+			const error=new Error(detail || `HTTP ${response.status}`); error.status=response.status; throw error;
 		}
 		return response.status === 204 ? null : response.json();
 	};
@@ -151,12 +151,14 @@
 				}
 				saveLocal();
 				localStorage.setItem(migrationKey, 'complete');
+				document.body.dataset.workspaceReady='true';
 				notify('ワークスペースとタスクをH2 Databaseと同期しました。',
 					'Workspaces and tasks are synchronized with H2 Database.');
 			} catch (error) {
 				console.error('TaskMail Assist database initialization failed', error);
-				notify('H2 Databaseに接続できません。既存のブラウザー内データは保持しています。',
-					'Cannot connect to H2 Database. Existing browser data is preserved.');
+				if(error.status===401||error.status===403){localStorage.removeItem(storeKey);localStorage.removeItem(migrationKey)}
+				const loading=document.getElementById('authLoading');
+				if(loading)loading.textContent=error.status===403?'ワークスペースへのアクセスが確認できません。ログインし直してください。':'サーバーに接続できません。データを表示せず保護しています。再読み込みしてください。';
 			}
 		})();
 		return bootstrapPromise;

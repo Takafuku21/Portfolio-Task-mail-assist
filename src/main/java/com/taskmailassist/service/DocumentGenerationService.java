@@ -26,6 +26,7 @@ public class DocumentGenerationService {
     private final ExcelDocumentService excel;
     private final WordDocumentService word;
     private final JsonMapper json;
+    private final WorkspaceAccessService access;
 
     public record Group(String key,String recipient,String company,String number,List<String> tasks,List<Map<String,String>> lines,String filename){}
     public record Preview(List<Group> groups,List<String> warnings,String confirmation){}
@@ -33,6 +34,7 @@ public class DocumentGenerationService {
 
     @Transactional(rollbackFor=Exception.class)
     public Object build(String ws,Request request,boolean save)throws Exception{
+        if(save)access.requireWrite(ws);else access.requireRead(ws);
         templates.lock(ws);
         int version=templates.current(ws,request.templateId());
         var revision=db.revisionAt(ws,request.templateId(),version);
@@ -127,6 +129,7 @@ public class DocumentGenerationService {
         }
         return result;
     }
+
     private String value(String key,TaskResponse row,Set<String> ids,Map<String,Map<String,Object>> roles,Request req,String number,Map<String,String> amounts){
         if(key.startsWith("col:"))return column(key.substring(4),row,ids);
         if(key.startsWith("fixed:"))return key.substring(6);

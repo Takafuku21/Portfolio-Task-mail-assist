@@ -18,6 +18,7 @@ import com.taskmailassist.model.DocumentSpec.*;
 import com.taskmailassist.service.DocumentGenerationService.Preview;
 
 @SpringBootTest @ActiveProfiles("test")
+@org.springframework.security.test.context.support.WithMockUser(username="test-admin",roles={"ADMIN"})
 class DocumentWorkflowTests {
     @Autowired WorkspaceService spaces;
     @Autowired Phase5Service messages;

@@ -13,14 +13,16 @@ import com.taskmailassist.model.DocumentSpec;
 import com.taskmailassist.model.DocumentSpec.Binding;
 import static com.taskmailassist.service.DocumentFiles.invalid;
 
-@Service @RequiredArgsConstructor
+@Service
 public class DocumentTemplateService {
     private final DocumentMapper db;
     private final ExcelDocumentService excel;
     private final WordDocumentService word;
     private final JsonMapper json;
+    private final WorkspaceAccessService access;
 
-    public void lock(String ws){if(db.lock(ws)==null)throw invalid("Unknown workspace");}
+    public DocumentTemplateService(DocumentMapper db,ExcelDocumentService excel,WordDocumentService word,JsonMapper json,WorkspaceAccessService access){this.db=db;this.excel=excel;this.word=word;this.json=json;this.access=access;}
+    public void lock(String ws){access.requireRead(ws);if(db.lock(ws)==null)throw invalid("Unknown workspace");}
     public Map<String,Object> inspect(DocumentFiles.File file)throws IOException{
         try{return switch(file.format()){
             case "xlsx" -> Map.of("sheets",excel.sheets(file.bytes()));
@@ -30,6 +32,7 @@ public class DocumentTemplateService {
     }
     @Transactional(rollbackFor=Exception.class)
     public String save(String ws,String id,Integer expected,DocumentSpec s,DocumentFiles.File file)throws IOException{
+        access.requireWrite(ws);
         lock(ws);
         boolean fresh=id==null;
         if(fresh)id=UUID.randomUUID().toString();

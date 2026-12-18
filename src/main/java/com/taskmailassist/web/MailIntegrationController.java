@@ -21,6 +21,7 @@ public class MailIntegrationController {
         session.setAttribute("OUTLOOK_OAUTH_STATE",state);
         session.setAttribute("OUTLOOK_OAUTH_WORKSPACE",workspaceId);
         session.setAttribute("OUTLOOK_OAUTH_VERIFIER",verifier);
+        session.setAttribute("OUTLOOK_OAUTH_USER",org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication().getName());
         return new RedirectView(service.outlookAuthorizationUrl(workspaceId,state,verifier));
     }
     @GetMapping("/accounts") public Object accounts(@PathVariable String workspaceId){return service.accounts(workspaceId);}

@@ -19,6 +19,7 @@ import com.taskmailassist.mapper.WorkspaceMapper;
 import com.taskmailassist.model.TaskWriteRequest;
 import com.taskmailassist.model.WorkspaceRequest;
 
+@org.springframework.security.test.context.support.WithMockUser(username="test-admin",roles={"ADMIN"})
 class DatabaseRestartTests {
 	@TempDir
 	Path tempDirectory;
@@ -100,11 +101,15 @@ class DatabaseRestartTests {
 	}
 
 	private ConfigurableApplicationContext start(String jdbcUrl) {
-		return new SpringApplicationBuilder(TaskMailAssistApplication.class)
+		ConfigurableApplicationContext context = new SpringApplicationBuilder(TaskMailAssistApplication.class)
 				.web(WebApplicationType.NONE)
-				.run("--spring.main.banner-mode=off", "--spring.datasource.url=" + jdbcUrl,
+				.run("--spring.profiles.active=test", "--spring.main.banner-mode=off", "--spring.datasource.url=" + jdbcUrl,
 						"--spring.datasource.username=sa", "--spring.datasource.password=",
 						"--spring.sql.init.mode=always", "--spring.h2.console.enabled=false",
 						"--logging.level.root=ERROR");
+		org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+				new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+						"test-admin", "", java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN"))));
+		return context;
 	}
 }

@@ -15,12 +15,13 @@ import com.taskmailassist.mapper.MailIntegrationMapper;
 @Service
 public class MailIntegrationService {
     private static final int MAX_ATTACHMENT_BYTES=3*1024*1024-1;
-    private final MailIntegrationMapper db; private final DocumentMapper documents; private final Phase5Service drafts; private final JsonMapper json; private final WorkspaceService workspaces; private final Map<String,MailProvider> providers;
-    public MailIntegrationService(MailIntegrationMapper db,DocumentMapper documents,Phase5Service drafts,JsonMapper json,WorkspaceService workspaces,List<MailProvider> providers){this.db=db;this.documents=documents;this.drafts=drafts;this.json=json;this.workspaces=workspaces;this.providers=new HashMap<>();providers.forEach(p->this.providers.put(p.provider(),p));}
+    private final MailIntegrationMapper db; private final DocumentMapper documents; private final Phase5Service drafts; private final JsonMapper json; private final WorkspaceService workspaces; private final Map<String,MailProvider> providers; private final WorkspaceAccessService access;
+    public MailIntegrationService(MailIntegrationMapper db,DocumentMapper documents,Phase5Service drafts,JsonMapper json,WorkspaceService workspaces,List<MailProvider> providers,WorkspaceAccessService access){this.db=db;this.documents=documents;this.drafts=drafts;this.json=json;this.workspaces=workspaces;this.access=access;this.providers=new HashMap<>();providers.forEach(p->this.providers.put(p.provider(),p));}
     public List<Map<String,Object>> accounts(String ws){requireWs(ws);return db.accounts(ws);}
     public List<Map<String,Object>> histories(String ws){requireWs(ws);return db.histories(ws);}
     public List<Map<String,Object>> mappings(String ws){requireWs(ws);return db.mappings(ws);}
     public String outlookAuthorizationUrl(String ws,String state,String codeVerifier){
+        access.requireWrite(ws);
         requireWs(ws);
         MailProvider provider=providers.get("OUTLOOK");
         if(provider==null) throw bad("Outlook integration is unavailable");
@@ -29,6 +30,7 @@ public class MailIntegrationService {
         catch(RuntimeException ex){throw bad(ex.getMessage());}
     }
     @Transactional public Map<String,Object> outlookCallback(String ws,String code,String codeVerifier){
+        access.requireWrite(ws);
         requireWs(ws);
         MailProvider provider=providers.get("OUTLOOK");
         if(provider==null) throw bad("Outlook integration is unavailable");
@@ -48,10 +50,11 @@ public class MailIntegrationService {
         }
         return db.account(ws,String.valueOf(row.get("id")));
     }
-    @Transactional public Map<String,Object> demoAccount(String ws,String provider){requireWs(ws);String p=provider.toUpperCase(Locale.ROOT);if(!Set.of("OUTLOOK","GMAIL").contains(p))throw bad("Unsupported provider");String id=UUID.randomUUID().toString();Map<String,Object>row=new HashMap<>();row.put("id",id);row.put("ws",ws);row.put("provider",p);row.put("accountKey","demo-"+p.toLowerCase(Locale.ROOT));row.put("email",p.equals("OUTLOOK")?"demo.outlook@example.test":"demo.gmail@example.test");row.put("mode","DEMO");row.put("access",null);row.put("refresh",null);row.put("expires",null);row.put("scopes","[]");row.put("status","CONNECTED");db.addAccount(row);return db.account(ws,id);}
-    @Transactional public void disconnect(String ws,String accountId){requireWs(ws);if(db.deleteAccount(ws,accountId)==0)throw notFound();}
+    @Transactional public Map<String,Object> demoAccount(String ws,String provider){access.requireWrite(ws);requireWs(ws);String p=provider.toUpperCase(Locale.ROOT);if(!Set.of("OUTLOOK","GMAIL").contains(p))throw bad("Unsupported provider");String id=UUID.randomUUID().toString();Map<String,Object>row=new HashMap<>();row.put("id",id);row.put("ws",ws);row.put("provider",p);row.put("accountKey","demo-"+p.toLowerCase(Locale.ROOT));row.put("email",p.equals("OUTLOOK")?"demo.outlook@example.test":"demo.gmail@example.test");row.put("mode","DEMO");row.put("access",null);row.put("refresh",null);row.put("expires",null);row.put("scopes","[]");row.put("status","CONNECTED");db.addAccount(row);return db.account(ws,id);}
+    @Transactional public void disconnect(String ws,String accountId){access.requireWrite(ws);requireWs(ws);if(db.deleteAccount(ws,accountId)==0)throw notFound();}
     public Map<String,Object> status(String ws,String accountId){requireWs(ws);Map<String,Object>a=db.account(ws,accountId);if(a==null)throw notFound();return a;}
     @Transactional public Map<String,Object> saveDraft(String ws,String serviceProvider,String accountId,String draftId){
+        access.requireWrite(ws);
         requireWs(ws);
         String p=serviceProvider.toUpperCase(Locale.ROOT);
         Map<String,Object> account=db.account(ws,accountId);
@@ -125,6 +128,6 @@ public class MailIntegrationService {
     private String sha(String x){try{byte[]b=MessageDigest.getInstance("SHA-256").digest(x.getBytes(StandardCharsets.UTF_8));return Base64.getUrlEncoder().withoutPadding().encodeToString(b);}catch(Exception e){throw new IllegalStateException(e);}}
     private String pkceChallenge(String verifier){try{byte[] b=MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.UTF_8));return Base64.getUrlEncoder().withoutPadding().encodeToString(b);}catch(Exception e){throw new IllegalStateException(e);}}
     private String mime(String f){return switch(f.toLowerCase(Locale.ROOT)){case "xlsx"->"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";case "docx"->"application/vnd.openxmlformats-officedocument.wordprocessingml.document";case "pdf"->"application/pdf";case "png"->"image/png";case "jpg","jpeg"->"image/jpeg";case "csv"->"text/csv";default->"text/plain";};}
-    private void requireWs(String ws){if(ws==null||workspaces.list().stream().noneMatch(w->w.id().equals(ws)))throw notFound();}
+    private void requireWs(String ws){access.requireRead(ws);if(ws==null||workspaces.list().stream().noneMatch(w->w.id().equals(ws)))throw notFound();}
     private String limit(String s,int n){return s==null?"":s.substring(0,Math.min(n,s.length()));}private static ResponseStatusException bad(String s){return new ResponseStatusException(HttpStatus.BAD_REQUEST,s==null?"Integration failed":s);}private static ResponseStatusException notFound(){return new ResponseStatusException(HttpStatus.NOT_FOUND);}
 }

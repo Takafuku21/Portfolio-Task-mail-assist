@@ -18,9 +18,11 @@ public class DocumentStorageService {
     private final Phase5Mapper mail;
     private final tools.jackson.databind.json.JsonMapper json;
     private final Phase5Service messages;
+    private final WorkspaceAccessService access;
 
     @Transactional
     public void attach(String ws,String draft,String id){
+        access.requireWrite(ws);
         templates.lock(ws);
         String party=db.draftRecipient(ws,draft);
         if(party==null||!party.equals(db.recipient(ws,id)))throw invalid("Draft and document must have the same registered recipient");
@@ -38,6 +40,7 @@ public class DocumentStorageService {
     }
     @Transactional(rollbackFor=Exception.class)
     public void upload(String ws,String draft,List<MultipartFile> uploads)throws IOException{
+        access.requireWrite(ws);
         templates.lock(ws);String party=db.draftRecipient(ws,draft);
         if(party==null||uploads.isEmpty()||uploads.size()+db.attachments(ws,draft).size()>10)throw invalid("Select a registered recipient and up to 10 files");
         for(var upload:uploads){
@@ -50,6 +53,7 @@ public class DocumentStorageService {
     }
     @Transactional
     public String newDraft(String ws,String id){
+        access.requireWrite(ws);
         templates.lock(ws);String party=db.recipient(ws,id);if(party==null)throw invalid("Unknown document");
         var contact=messages.contact(ws,party);String to=Objects.toString(contact.get("email"),"");
         if(to.isBlank())throw invalid("Recipient email required");

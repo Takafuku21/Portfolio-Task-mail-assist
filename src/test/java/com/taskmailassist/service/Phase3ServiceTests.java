@@ -20,6 +20,7 @@ import com.taskmailassist.model.WorkspaceRequest;
 
 @SpringBootTest
 @ActiveProfiles("test")
+@org.springframework.security.test.context.support.WithMockUser(username="test-admin",roles={"ADMIN"})
 class Phase3ServiceTests {
 	@Autowired WorkspaceService workspaces;
 	@Autowired TaskService tasks;

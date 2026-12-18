@@ -68,14 +68,16 @@ public class SpreadsheetService {
     private final ImportMapper importMapper;
     private final TaskService taskService;
     private final JsonMapper json;
+    private final WorkspaceAccessService access;
 
     public SpreadsheetService(WorkspaceMapper workspaceMapper, TaskMapper taskMapper, ImportMapper importMapper,
-            TaskService taskService, JsonMapper json) {
+            TaskService taskService, JsonMapper json, WorkspaceAccessService access) {
         this.workspaceMapper = workspaceMapper;
         this.taskMapper = taskMapper;
         this.importMapper = importMapper;
         this.taskService = taskService;
         this.json = json;
+        this.access=access;
     }
 
     public Map<String, Object> inspect(String workspaceId, String fileName, byte[] bytes, int headerRow, int sheetIndex) {
@@ -98,6 +100,7 @@ public class SpreadsheetService {
 
     @Transactional
     public Map<String, Object> execute(String workspaceId, String fileName, byte[] bytes, ImportOptions options) {
+        access.requireWrite(workspaceId);
         Map<String, Object> plan = plan(workspaceId, fileName, bytes, options);
         @SuppressWarnings("unchecked") List<Map<String, Object>> errors = (List<Map<String, Object>>) plan.get("errors");
         if (!errors.isEmpty() && !options.continueOnError())
@@ -323,17 +326,18 @@ public class SpreadsheetService {
     private ResponseStatusException badFile() { return new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported, mismatched, or damaged CSV/XLSX file"); }
     private ResponseStatusException badRequest(String msg) { return new ResponseStatusException(HttpStatus.BAD_REQUEST, msg); }
     private String safeFileName(String name) { return name == null ? "upload" : java.nio.file.Path.of(name).getFileName().toString().substring(0, Math.min(255, java.nio.file.Path.of(name).getFileName().toString().length())); }
-    private void requireWorkspace(String id) { if (workspaceMapper.findById(id) == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Workspace not found"); }
+    private void requireWorkspace(String id) { access.requireRead(id); if (workspaceMapper.findById(id) == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Workspace not found"); }
 
     public List<ImportMappingProfile> profiles(String workspaceId) { requireWorkspace(workspaceId); return importMapper.profiles(workspaceId); }
     @Transactional public ImportMappingProfile saveProfile(String workspaceId, String id, String name, String headers, String mapping) {
+        access.requireWrite(workspaceId);
         requireWorkspace(workspaceId); if (name == null || name.isBlank() || name.length() > 200) throw badRequest("Profile name is required");
         String profileId = id == null || id.isBlank() ? UUID.randomUUID().toString() : id;
         if (id == null || id.isBlank()) importMapper.insertProfile(profileId, workspaceId, name.trim(), headers, mapping);
         else if (importMapper.updateProfile(profileId, workspaceId, name.trim(), headers, mapping) == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         return new ImportMappingProfile(profileId, name.trim(), headers, mapping);
     }
-    @Transactional public void deleteProfile(String workspaceId, String id) { requireWorkspace(workspaceId); if (importMapper.deleteProfile(workspaceId, id) == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND); }
+    @Transactional public void deleteProfile(String workspaceId, String id) { access.requireWrite(workspaceId); requireWorkspace(workspaceId); if (importMapper.deleteProfile(workspaceId, id) == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND); }
     public List<com.taskmailassist.model.ImportHistory> histories(String workspaceId) { requireWorkspace(workspaceId); return importMapper.histories(workspaceId); }
 
     public byte[] export(String workspaceId, List<String> ids, boolean visibleOnly, boolean csv) {

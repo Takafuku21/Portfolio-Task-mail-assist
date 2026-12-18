@@ -29,26 +29,31 @@ public class WorkspaceService {
 	private final TaskMapper taskMapper;
 	private final TaskService taskService;
 	private final JsonMapper objectMapper;
+	private final WorkspaceAccessService access;
 
 	public WorkspaceService(WorkspaceMapper workspaceMapper, TaskMapper taskMapper,
-			TaskService taskService, JsonMapper objectMapper) {
+			TaskService taskService, JsonMapper objectMapper, WorkspaceAccessService access) {
 		this.workspaceMapper = workspaceMapper;
 		this.taskMapper = taskMapper;
 		this.taskService = taskService;
 		this.objectMapper = objectMapper;
+		this.access = access;
 	}
 
 	public List<WorkspaceRecord> list() {
-		return workspaceMapper.findAll();
+		String userId=access.currentUserId();
+		return access.isAdmin()?workspaceMapper.findAll():workspaceMapper.findOwned(userId);
 	}
 
 	public List<WorkspaceColumn> columns(String workspaceId) {
+		access.requireRead(workspaceId);
 		if (workspaceMapper.findById(workspaceId) == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
 		return workspaceMapper.findColumns(workspaceId);
 	}
 
 	@Transactional
 	public WorkspaceColumn addColumn(String workspaceId, WorkspaceColumnRequest request) {
+		access.requireWrite(workspaceId);
 		WorkspaceRecord workspace = workspaceMapper.findById(workspaceId);
 		if (workspace == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
 		List<WorkspaceColumn> existing = workspaceMapper.findColumns(workspaceId);
@@ -74,12 +79,14 @@ public class WorkspaceService {
 
 	@Transactional
 	public void delete(String id) {
+		access.requireWrite(id);
 		if (workspaceMapper.findById(id) == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
 		workspaceMapper.deleteWorkspace(id);
 	}
 
 	@Transactional
 	public void deleteColumn(String workspaceId, String columnId) {
+		access.requireWrite(workspaceId);
 		if (workspaceMapper.findById(workspaceId) == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
 		if (workspaceMapper.findColumns(workspaceId).stream().noneMatch(c -> c.id().equals(columnId)))
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND);
@@ -91,8 +98,9 @@ public class WorkspaceService {
 	public void upsert(String id, WorkspaceRequest request) {
 		WorkspaceRecord workspace = workspace(id, request.name(), request.kind(), request.referenceDate());
 		if (workspaceMapper.findById(id) == null) {
-			workspaceMapper.insert(workspace);
+			workspaceMapper.insert(workspace, access.requireCreateWorkspace());
 		} else {
+			access.requireWrite(id);
 			workspaceMapper.update(workspace);
 		}
 		replaceColumns(id, request.columns());
@@ -100,14 +108,16 @@ public class WorkspaceService {
 
 	@Transactional
 	public void importLegacy(MigrationRequest request) {
+		String owner=access.requireCreateWorkspace();
 		if (request == null || request.workspaces() == null) {
 			return;
 		}
 		for (LegacyWorkspaceRequest legacy : request.workspaces()) {
 			WorkspaceRecord workspace = workspace(legacy.id(), legacy.name(), legacy.kind(), legacy.referenceDate());
 			if (workspaceMapper.findById(workspace.id()) == null) {
-				workspaceMapper.insert(workspace);
+				workspaceMapper.insert(workspace, owner);
 			} else {
+				access.requireWrite(workspace.id());
 				workspaceMapper.update(workspace);
 			}
 			replaceColumns(workspace.id(), legacy.columns());

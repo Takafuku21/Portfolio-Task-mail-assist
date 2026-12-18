@@ -29,18 +29,22 @@ public class TaskService {
 	private final TaskMapper taskMapper;
 	private final WorkspaceMapper workspaceMapper;
 	private final JsonMapper objectMapper;
+	private final WorkspaceAccessService access;
 
-	public TaskService(TaskMapper taskMapper, WorkspaceMapper workspaceMapper, JsonMapper objectMapper) {
+	public TaskService(TaskMapper taskMapper, WorkspaceMapper workspaceMapper, JsonMapper objectMapper, WorkspaceAccessService access) {
 		this.taskMapper = taskMapper;
 		this.workspaceMapper = workspaceMapper;
 		this.objectMapper = objectMapper;
+		this.access = access;
 	}
 
 	public List<TaskResponse> list(String workspaceId, String search) {
+		access.requireRead(workspaceId);
 		return list(workspaceId, search, null, null);
 	}
 
 	public TaskResponse detail(String workspaceId, String taskId) {
+		access.requireRead(workspaceId);
 		requireWorkspace(workspaceId);
 		TaskRecord task = taskMapper.findById(workspaceId, taskId);
 		if (task == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Task not found");
@@ -48,11 +52,13 @@ public class TaskService {
 	}
 
 	public List<TaskResponse> list(String workspaceId, String search, String sortColumn, String direction) {
+		access.requireRead(workspaceId);
 		return list(workspaceId, search, sortColumn, direction, null, null);
 	}
 
 	public List<TaskResponse> list(String workspaceId, String search, String sortColumn, String direction,
 			String filterColumn, String filterValue) {
+		access.requireRead(workspaceId);
 		requireWorkspace(workspaceId);
 		List<WorkspaceColumn> columns = workspaceMapper.findColumns(workspaceId);
 		if (filterColumn != null && columns.stream().noneMatch(c -> c.id().equals(filterColumn)))
@@ -79,6 +85,7 @@ public class TaskService {
 
 	@Transactional
 	public TaskResponse save(String workspaceId, String taskId, TaskWriteRequest request) {
+		access.requireWrite(workspaceId);
 		requireWorkspace(workspaceId);
 		if (taskId == null || taskId.isBlank() || taskId.length() > 128
 				|| request == null || request.values() == null) {
@@ -96,12 +103,14 @@ public class TaskService {
 
 	@Transactional
 	public void delete(String workspaceId, String taskId) {
+		access.requireWrite(workspaceId);
 		requireWorkspace(workspaceId);
 		taskMapper.delete(workspaceId, taskId);
 	}
 
 	@Transactional
 	public void bulkDelete(String workspaceId, BulkTaskRequest request) {
+		access.requireWrite(workspaceId);
 		requireWorkspace(workspaceId);
 		if (request == null || request.ids() == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
 		request.ids().forEach(id -> taskMapper.delete(workspaceId, id));
@@ -109,6 +118,7 @@ public class TaskService {
 
 	@Transactional
 	public void bulkStatus(String workspaceId, BulkTaskRequest request) {
+		access.requireWrite(workspaceId);
 		requireWorkspace(workspaceId);
 		if (request == null || request.ids() == null || request.statusColumnId() == null)
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
@@ -127,6 +137,7 @@ public class TaskService {
 	}
 
 	void removeColumnValues(String workspaceId, String columnId) {
+		access.requireWrite(workspaceId);
 		for (TaskRecord record : taskMapper.findAll(workspaceId)) {
 			Map<String, Object> values = fromJson(record.getValuesJson());
 			if (values.remove(columnId) != null)
@@ -175,6 +186,7 @@ public class TaskService {
 	}
 
 	public void validateImportValues(String workspaceId, Map<String, Object> values) {
+		access.requireWrite(workspaceId);
 		validate(workspaceId, values);
 	}
 

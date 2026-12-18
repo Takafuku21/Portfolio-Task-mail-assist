@@ -24,6 +24,7 @@ import com.taskmailassist.model.WorkspaceRequest;
 
 @SpringBootTest
 @ActiveProfiles("test")
+@org.springframework.security.test.context.support.WithMockUser(username="test-admin",roles={"ADMIN"})
 class SpreadsheetServiceTests {
     private static final String WS = "phase4-import-test";
     @Autowired SpreadsheetService spreadsheets;
