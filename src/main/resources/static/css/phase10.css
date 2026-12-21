@@ -83,6 +83,9 @@ body.sidebar-compact .sidebar-toggle{width:42px}
 .security-card h1{font-size:clamp(23px,2.2vw,30px);margin-bottom:6px}
 .security-card .notice{margin-block:12px}
 .security-header{gap:12px;flex-wrap:wrap}
+.security-lang{justify-content:flex-start;flex-wrap:wrap}
+.security-lang label{flex:0 0 auto;white-space:nowrap}
+.security-lang select{flex:0 1 220px;width:min(100%,220px)}
 .security-table-wrap{border:1px solid var(--line);border-radius:var(--ui-radius)}
 .security-table-wrap table{width:100%}
 html[data-ws-dark='1'] .security-card{background:var(--ws-surface);color:var(--ink)}

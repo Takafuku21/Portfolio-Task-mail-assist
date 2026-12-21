@@ -15,6 +15,10 @@
   const enhanceCompose=()=>{
     const generated=view.querySelector('#p5_generated');
     if(!generated||view.querySelector('.compose-layout'))return;
+    view.querySelectorAll('.p5_task').forEach(input=>{
+      const cells=input.closest('tr')?.cells;
+      input.setAttribute('aria-label',`${cells?.[1]?.textContent?.trim()||''} ${cells?.[2]?.textContent?.trim()||''}`.trim());
+    });
     const card=generated.closest('.card.stack'),fields=card?.querySelector('.fieldgrid'),button=card?.querySelector('#p5_generate');
     if(!card||!fields||!button)return;
     const layout=document.createElement('div');layout.className='compose-layout';
