@@ -10,9 +10,13 @@
   const header=document.querySelector('meta[name="csrf-header"]')?.content;
   const original=window.fetch.bind(window);
   window.fetch=(input,init={})=>{
-    const request=new Request(input,init), method=(init.method||request.method||'GET').toUpperCase();
-    if(token&&header&&!['GET','HEAD','OPTIONS','TRACE'].includes(method)&&new URL(request.url,location.href).origin===location.origin){
-      const headers=new Headers(request.headers); headers.set(header,token);
+    const method=(init.method||(input instanceof Request?input.method:'GET')).toUpperCase();
+    const url=input instanceof Request?input.url:String(input);
+    if(token&&header&&!['GET','HEAD','OPTIONS','TRACE'].includes(method)&&new URL(url,location.href).origin===location.origin){
+      // Creating a Request from FormData assigns a multipart boundary. Reusing that
+      // generated header with the original FormData produces a different boundary.
+      const headers=new Headers(init.headers||(input instanceof Request?input.headers:undefined));
+      headers.set(header,token);
       init={...init,headers};
     }
     return original(input,init);

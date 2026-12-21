@@ -1,9 +1,10 @@
 /* Phase 4 server-backed spreadsheet import/export. Uses the existing workspace and renderer. */
 (() => {
   const api = (ws, suffix) => `/api/workspaces/${encodeURIComponent(ws)}/imports/${suffix}`;
-  let file = null, inspected = null, preview = null, mapping = {}, profiles = [];
+  let file = null, droppedFile = null, inspected = null, preview = null, mapping = {}, profiles = [];
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const enText = {'Excel・CSV取込':'Excel / CSV import','履歴を更新':'Refresh history','CSV（UTF-8 / BOM / Windows-31J）またはXLSXを解析し、列対応と更新内容を確認してから反映します。ファイルは保存しません。':'Inspect a CSV (UTF-8, BOM, or Windows-31J) or XLSX, review its mapping and changes, then apply. Uploaded files are not stored.','ヘッダー行':'Header row','シート':'Sheet','最初のシート':'First sheet','ファイルを解析':'Inspect file','出力・取込ひな形':'Export and import templates','空のExcelひな形':'Blank Excel template','サンプル付きひな形':'Template with sample row','出力範囲':'Export scope','ワークスペース全体':'Entire workspace','キーワードで絞り込み':'Filter by keyword','指定タスクIDのみ':'Selected task IDs','検索語、またはIDをカンマ区切り':'Search term or comma-separated IDs','非表示列も含める':'Include hidden columns','カスタム列の表示順と列名を反映します。CSVはExcelで開きやすいUTF-8 BOM付きです。':'Uses the custom column order and names. CSV includes a UTF-8 BOM for spreadsheet apps.','保存済みマッピング':'Saved mappings','更新':'Refresh','設定名':'Profile name','現在の設定を保存':'Save current mapping','取込履歴':'Import history','列マッピング':'Column mapping','差分をプレビュー':'Preview changes','ファイル列':'File column','TaskMail Assist列':'TaskMail Assist column','照合キー':'Matching key','取り込まない':'Skip column','を新しいカスタム列に追加':' as a new custom column','取込モード':'Import mode','新規追加':'Add new tasks','既存データの更新':'Update existing tasks','新規追加＋既存更新':'Add and update (upsert)','空欄で既存値を上書き':'Overwrite existing values with blanks','エラーのない行だけ取り込む':'Import valid rows only','カスタム列を追加':'Add custom column','列名':'Column name','データ型':'Data type','文字列':'Text','数値':'Number','日付':'Date','日時':'Date and time','長文':'Long text','メール':'Email','URL':'URL','追加してマッピング':'Add and map','読込行':'Rows read','新規':'New','更新':'Updated','変更なし':'Unchanged','重複':'Duplicates','エラー':'Errors','スキップ':'Skipped','更新差分':'Changes','タスクID':'Task ID','項目':'Field','更新前':'Before','更新後':'After','エラー一覧':'Errors','行':'Row','列':'Column','値':'Value','理由':'Reason','エラーCSVを保存':'Download error CSV','確認して取込を実行':'Confirm and import','取込をキャンセル':'Cancel import','再利用':'Reuse','名称変更':'Rename','削除':'Delete','現在の設定を保存':'Save current mapping','取込履歴はありません。':'No import history.','保存済み設定はありません。':'No saved mappings.'};
+  Object.assign(enText,{'ファイル選択':'Choose file','シート・ヘッダー':'Sheet and header','列対応':'Map columns','取込方法':'Import mode','差分・エラー':'Changes and errors','取込実行':'Apply import','実行結果':'Result','ファイルをここへドロップ、または選択':'Drop a file here or choose one','ファイルが選択されていません':'No file selected','解析中…':'Inspecting…','差分を確認中…':'Checking changes…','取込中…':'Importing…'});
   function localize(root=document.getElementById('view')) {
     if (typeof UI_LANG === 'undefined' || UI_LANG !== 'en' || !root) return;
     const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;
@@ -28,32 +29,45 @@
     headers().forEach((h,i)=>{const c=columns().find(c=>norm(c.name)===norm(h)||norm(c.name)===norm(sap[h]||''));if(c)mapping[i]=c.id;});
   }
   function imports() {
-    file=null; inspected=null; preview=null; mapping={};
+    file=null; droppedFile=null; inspected=null; preview=null; mapping={};
     $('view').innerHTML=`<div class="stack">
       <section class="card stack"><div class="head"><h2>Excel・CSV取込</h2><button class="smallbtn" id="p4HistoryRefresh">履歴を更新</button></div>
         <p class="muted">CSV（UTF-8 / BOM / Windows-31J）またはXLSXを解析し、列対応と更新内容を確認してから反映します。ファイルは保存しません。</p>
-        <div class="row"><input type="file" id="p4File" accept=".xlsx,.csv"><label>ヘッダー行 <input id="p4Header" type="number" min="1" max="100" value="1" style="width:90px"></label><label>シート <select id="p4Sheet"><option value="0">最初のシート</option></select></label><button id="p4Read" class="primary">ファイルを解析</button></div>
-        <div id="p4Mapping"></div><div id="p4Preview"></div>
+        <ol class="import-steps" aria-label="Import progress">${['ファイル選択','シート・ヘッダー','列対応','取込方法','差分・エラー','取込実行','実行結果'].map((label,i)=>`<li data-import-step="${i+1}" ${i===0?'aria-current="step"':''}><span>${i+1}</span>${label}</li>`).join('')}</ol>
+        <div id="p4Drop" class="import-drop" tabindex="0" role="button" aria-label="ファイルをここへドロップ、または選択"><b>ファイルをここへドロップ、または選択</b><input type="file" id="p4File" accept=".xlsx,.csv" aria-label="Excel・CSVファイル"><small id="p4FileSummary" role="status">ファイルが選択されていません</small></div>
+        <div class="row"><label>ヘッダー行 <input id="p4Header" type="number" min="1" max="100" value="1" style="width:90px"></label><label>シート <select id="p4Sheet"><option value="0">最初のシート</option></select></label><button id="p4Read" class="primary">ファイルを解析</button></div>
+        <div id="p4Mapping"></div><div id="p4Preview"></div><div id="p4Result" role="status"></div>
       </section>
       <section class="grid two"><div class="card stack"><h2>出力・取込ひな形</h2><div class="row"><button id="p4BlankTemplate">空のExcelひな形</button><button id="p4Sample">サンプル付きひな形</button></div><div class="row"><label>出力範囲 <select id="p4ExportScope"><option value="all">ワークスペース全体</option><option value="search">キーワードで絞り込み</option><option value="ids">指定タスクIDのみ</option></select></label><input id="p4ExportValue" placeholder="検索語、またはIDをカンマ区切り"><label><input type="checkbox" id="p4AllColumns"> 非表示列も含める</label></div><div class="row"><button id="p4Csv">CSV出力</button><button id="p4Xlsx">Excel出力</button></div><p class="muted">カスタム列の表示順と列名を反映します。CSVはExcelで開きやすいUTF-8 BOM付きです。</p></div>
       <div class="card stack"><div class="head"><h2>保存済みマッピング</h2><button id="p4ProfileRefresh" class="smallbtn">更新</button></div><div id="p4Profiles"></div><div class="row"><input id="p4ProfileName" placeholder="設定名"><button id="p4ProfileSave">現在の設定を保存</button></div></div></section>
       <section class="card stack"><h2>取込履歴</h2><div id="p4History" class="stack"></div></section>
     </div>`;
     $('p4Read').onclick=inspectFile; $('p4Header').onchange=()=>{if(file)inspectFile()}; $('p4Sheet').onchange=()=>{if(file)inspectFile()};
+    const drop=$('p4Drop');
+    drop.addEventListener('click',e=>{if(e.target!==$('p4File'))$('p4File').click()});
+    drop.addEventListener('keydown',e=>{if(e.target===drop&&(e.key==='Enter'||e.key===' ')){e.preventDefault();$('p4File').click()}});
+    drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('is-dragging')});
+    drop.addEventListener('dragleave',()=>drop.classList.remove('is-dragging'));
+    drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('is-dragging');const candidate=e.dataTransfer?.files?.[0];if(!candidate)return;if(!/\.(csv|xlsx)$/i.test(candidate.name)){toast('CSVまたはXLSXを選んでください');return}droppedFile=candidate;file=candidate;showFile()});
+    $('p4File').addEventListener('change',()=>{droppedFile=null;file=$('p4File').files[0]||null;showFile()});
     $('p4BlankTemplate').onclick=()=>download(api(W().id,'template'),'?sample=false','TaskMail_template.xlsx'); $('p4Sample').onclick=()=>download(api(W().id,'template'),'?sample=true','TaskMail_template_sample.xlsx');
     $('p4Csv').onclick=()=>exportFile('csv'); $('p4Xlsx').onclick=()=>exportFile('xlsx');
     $('p4ProfileSave').onclick=saveProfile; $('p4ProfileRefresh').onclick=loadProfiles; $('p4HistoryRefresh').onclick=loadHistory;
     localize();
     loadProfiles(); loadHistory();
   }
+  function stage(number){document.querySelectorAll('[data-import-step]').forEach(el=>{if(Number(el.dataset.importStep)===number)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current')})}
+  function showFile(){const label=$('p4FileSummary');if(label)label.textContent=file?`${file.name} · ${(file.size/1024).toFixed(1)} KB`:(UI_LANG==='en'?'No file selected':'ファイルが選択されていません');stage(1)}
   async function inspectFile() {
-    file=$('p4File').files[0]; preview=null; $('p4Preview').innerHTML='';
+    file=droppedFile||$('p4File').files[0]; preview=null; $('p4Preview').innerHTML='';showFile();
     if(!file){$('p4Mapping').innerHTML='';return}
     const body=new FormData();body.append('file',file);body.append('headerRow',$('p4Header').value);body.append('sheetIndex',$('p4Sheet').value);
+    const button=$('p4Read'),label=button.textContent;button.disabled=true;button.textContent=UI_LANG==='en'?'Inspecting…':'解析中…';stage(2);
     try { inspected=await request(api(W().id,'inspect'),{method:'POST',body});
       $('p4Sheet').innerHTML=inspected.sheets.map(s=>`<option value="${s.index}" ${s.index===Number($('p4Sheet').value)?'selected':''}>${esc(s.name)}</option>`).join('');
-      autoMap(); renderMapping();
-    } catch(e){$('p4Mapping').innerHTML=`<div class="notice">${esc(e.message)}</div>`;}
+      autoMap(); renderMapping();stage(3);
+    } catch(e){$('p4Mapping').innerHTML=`<div class="notice error" role="alert">${esc(e.message)}</div>`;}
+    finally{button.disabled=false;button.textContent=label}
   }
   function renderMapping() {
     $('p4Mapping').innerHTML=`<div class="head"><h3>列マッピング</h3><button id="p4PreviewButton" class="primary">差分をプレビュー</button></div>
@@ -66,6 +80,7 @@
     document.querySelectorAll('.p4key').forEach(ch=>{ch.onchange=()=>ch.checked?keySelection.add(ch.value):keySelection.delete(ch.value)});
     document.querySelectorAll('.p4addColumn').forEach(btn=>btn.onclick=()=>newColumn(Number(btn.dataset.i)));
     $('p4PreviewButton').onclick=runPreview;
+    $('p4Mode').onchange=()=>stage(4);
     localize();
   }
   function newColumn(index){
@@ -75,8 +90,10 @@
   }
   const keySelection=new Set();
   async function runPreview(){
-    try {const body=new FormData();body.append('file',file);body.append('options',JSON.stringify(commonOptions()));preview=await request(api(W().id,'preview'),{method:'POST',body});renderPreview();}
-    catch(e){$('p4Preview').innerHTML=`<div class="notice">${esc(e.message)}</div>`;}
+    const button=$('p4PreviewButton'),label=button?.textContent;if(button){button.disabled=true;button.textContent=UI_LANG==='en'?'Checking changes…':'差分を確認中…'}
+    try {const body=new FormData();body.append('file',file);body.append('options',JSON.stringify(commonOptions()));preview=await request(api(W().id,'preview'),{method:'POST',body});renderPreview();stage(5);}
+    catch(e){$('p4Preview').innerHTML=`<div class="notice error" role="alert">${esc(e.message)}</div>`;}
+    finally{if(button){button.disabled=false;button.textContent=label}}
   }
   function renderPreview(){
     const p=preview;if(!p)return;const cards=[['読込行',p.rowCount],['新規',p.insertCount],['更新',p.updateCount],['変更なし',p.unchangedCount],['重複',p.duplicateCount],['エラー',p.errorCount],['スキップ',p.skipCount]];
@@ -90,9 +107,9 @@
     $('p4Execute').onclick=executeImport;$('p4Cancel').onclick=()=>{$('p4Preview').innerHTML='';preview=null};
     localize($('p4Preview'));
   }
-  async function executeImport(){if(!preview)return;try{const body=new FormData();body.append('file',file);body.append('options',JSON.stringify(commonOptions()));const result=await request(api(W().id,'execute'),{method:'POST',body});
-      const tasks=await request(`/api/workspaces/${encodeURIComponent(W().id)}/tasks`);W().tasks=tasks;window.TaskMailPersistence?.refreshTasks(W().id,tasks);render();toast(`取込完了：新規 ${result.inserted}、更新 ${result.updated}、変更なし ${result.unchanged}`);loadHistory();
-    }catch(e){$('p4Preview').insertAdjacentHTML('afterbegin',`<div class="notice">${esc(e.message)}</div>`)} }
+  async function executeImport(){if(!preview)return;const button=$('p4Execute');button.disabled=true;button.textContent=UI_LANG==='en'?'Importing…':'取込中…';stage(6);try{const body=new FormData();body.append('file',file);body.append('options',JSON.stringify(commonOptions()));const result=await request(api(W().id,'execute'),{method:'POST',body});
+      const tasks=await request(`/api/workspaces/${encodeURIComponent(W().id)}/tasks`);W().tasks=tasks;window.TaskMailPersistence?.refreshTasks(W().id,tasks);render();const message=`取込完了：新規 ${result.inserted}、更新 ${result.updated}、変更なし ${result.unchanged}`;toast(message);if($('p4Result'))$('p4Result').innerHTML=`<div class="notice" role="status">${esc(message)}</div>`;stage(7);loadHistory();
+    }catch(e){button.disabled=false;button.textContent='確認して取込を実行';stage(5);$('p4Preview').insertAdjacentHTML('afterbegin',`<div class="notice error" role="alert">${esc(e.message)}</div>`)} }
   async function loadProfiles(){try{profiles=await request(api(W().id,'profiles'));$('p4Profiles').innerHTML=profiles.map(p=>`<div class="listrow"><b>${esc(p.name)}</b><div class="row"><button data-load="${esc(p.id)}">再利用</button><button data-rename="${esc(p.id)}">名称変更</button><button data-delete="${esc(p.id)}">削除</button></div></div>`).join('')||'<p class="muted">保存済み設定はありません。</p>';document.querySelectorAll('[data-load]').forEach(b=>b.onclick=()=>{if(!inspected){toast('先に対象ファイルを解析してください');return}const p=profiles.find(x=>x.id===b.dataset.load),saved=JSON.parse(p.mappingJson),savedFields=saved.fields||saved,savedHeaders=JSON.parse(p.sourceHeadersJson);mapping={};headers().forEach((h,i)=>{const oldIndex=savedHeaders.findIndex(old=>old===h);if(oldIndex>=0&&savedFields[oldIndex])mapping[i]=savedFields[oldIndex]});keySelection.clear();(saved.keys||[]).forEach(k=>keySelection.add(k));renderMapping()});document.querySelectorAll('[data-rename]').forEach(b=>b.onclick=()=>renameProfile(b.dataset.rename));document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>deleteProfile(b.dataset.delete));localize($('p4Profiles'))}catch(e){$('p4Profiles').textContent=e.message}}
   async function saveProfile(id,nameOverride){try{const name=(nameOverride||$('p4ProfileName').value).trim();if(!inspected||!name)throw Error('ファイル解析後に設定名を入力してください');await request(api(W().id,'profiles'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,name,headers:JSON.stringify(headers()),mapping:JSON.stringify({fields:mapping,keys:[...keySelection]})})});$('p4ProfileName').value='';loadProfiles()}catch(e){toast(e.message)}}
   async function renameProfile(id){const p=profiles.find(x=>x.id===id),name=prompt('新しい設定名',p?.name||'');if(!name)return;try{await request(api(W().id,'profiles'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,name,headers:p.sourceHeadersJson,mapping:p.mappingJson})});loadProfiles()}catch(e){toast(e.message)}}
