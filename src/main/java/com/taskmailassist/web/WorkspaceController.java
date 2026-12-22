@@ -79,6 +79,11 @@ public class WorkspaceController {
 		return taskService.list(workspaceId, search, sortColumn, direction, filterColumn, filterValue);
 	}
 
+	@GetMapping("/{workspaceId}/columns")
+	public List<com.taskmailassist.model.WorkspaceColumn> listColumns(@PathVariable String workspaceId) {
+		return workspaceService.columns(workspaceId);
+	}
+
 	@GetMapping("/{workspaceId}/tasks/{taskId}")
 	public TaskResponse taskDetail(@PathVariable String workspaceId, @PathVariable String taskId) {
 		return taskService.detail(workspaceId, taskId);

@@ -26,7 +26,7 @@
   function autoMap() {
     mapping={}; const norm=s=>String(s).toLowerCase().replace(/[\s_\-・（）()]/g,'');
     const sap={'Sales Document':'受注番号','Item':'明細番号','Material':'商品コード','Description':'商品名','Sold-to Party':'顧客コード','Customer Name':'顧客名','Order Quantity':'受注数量','Open Quantity':'残数量','Requested Delivery Date':'希望納期','Confirmed Delivery Date':'確認納期'};
-    headers().forEach((h,i)=>{const c=columns().find(c=>norm(c.name)===norm(h)||norm(c.name)===norm(sap[h]||''));if(c)mapping[i]=c.id;});
+    headers().forEach((h,i)=>{const targets=[norm(h),norm(sap[h]||'')].filter(Boolean);const c=columns().find(c=>[c.name,c.id].some(value=>targets.includes(norm(value))));if(c)mapping[i]=c.id;});
   }
   function imports() {
     file=null; droppedFile=null; inspected=null; preview=null; mapping={};

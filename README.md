@@ -1,27 +1,31 @@
-# TaskMail Assist
+﻿# TaskMail Assist
 
 ## 日本語
 
-TaskMail Assist は、貿易・SCMの受発注タスク、連絡先、メール下書き、Excel/CSV取込、Purchase OrderやCommercial Invoiceの作成をまとめるJava/Spring Bootの業務支援アプリです。Spring Security、MyBatis、H2 Database、Thymeleafを使用します。
+TaskMail Assistは、貿易・SCMの受発注タスク、連絡先、メール下書き、Excel/CSV取込、Purchase OrderやCommercial Invoiceの作成をまとめるJava/Spring Bootアプリです。Spring Security、MyBatis、H2 Database、Thymeleafを使っています。
 
 ### デモを起動する
 
-Java 17を用意し、Windows PowerShellで実行します。
+Java 17を用意し、Windows PowerShellでリポジトリ直下から実行します。
 
 ```powershell
 .\mvnw.cmd clean package
 java -jar target\taskmail-assist-0.0.1-SNAPSHOT.jar --spring.profiles.active=demo
 ```
 
-`http://localhost:8080/login` の「デモを体験する」を選ぶか、`http://localhost:8080/demo/start` を直接開きます。アカウント登録は不要です。Try Demoは利用者ごとに専用ユーザーとワークスペースを作り、架空の受発注データを用意します。ログアウトで当該利用者のサーバー側データを削除します。デモセッションは60分の無操作または開始から180分で終了します。
+`http://localhost:8080/login` で「デモを体験する」を押すか、`http://localhost:8080/demo/start` を直接開きます。アカウント登録は不要です。利用者ごとにゲストID、ワークスペース、架空注文データを作ります。画面上部にはDEMO MODEと残り時間を表示します。「デモをリセット」で開始時のサンプル状態へ戻せます。ログアウトまたは期限切れでは、そのゲストのデータを削除します。無操作60分または開始から180分で期限切れになります。
 
-デモ用H2 Databaseは `data/demo/taskmail-demo`、デモ用ファイル領域は `data/demo/files` です。通常環境の `data/taskmailassist` とは分離し、デモ起動前に実効データソースを検査します。Outlook/Gmailは模擬アカウントと下書き保存を使い、外部メールサービスへ接続しません。
+デモ用H2 Databaseは `data/demo/taskmail-demo`、ファイル保存先は `data/demo/files` です。通常環境の `data/taskmailassist` とは分離し、起動時に接続先を検査します。OutlookとGmailはローカル模擬アカウントと下書き保存を使い、外部メールサービスには接続しません。
 
-サンプルCSVは `samples/phase11-demo-orders.csv`、既存のExcel例は `SAP_Sales_Order_sample.xlsx` です。詳細は [デモ操作ガイド](docs/phase11-demo-guide.md)、[構成図](docs/phase11-demo-architecture.md)、[Phase 11報告](docs/phase11-report.md) を参照してください。
+サンプルCSVは `samples/phase11-demo-orders.csv`、既存Excel例は `SAP_Sales_Order_sample.xlsx` です。詳細は[デモ操作ガイド](docs/phase11-demo-guide.md)、[構成説明](docs/phase11-demo-architecture.md)、[Phase 11実装報告](docs/phase11-report.md)をご覧ください。
+
+### Phase 11-R1の画面
+
+[ログイン](docs/screenshots/phase11-r1-login.png) · [ダッシュボード](docs/screenshots/phase11-r1-dashboard.png) · [注文](docs/screenshots/phase11-r1-orders.png) · [連絡先](docs/screenshots/phase11-r1-contacts.png) · [メール](docs/screenshots/phase11-r1-email.png) · [書類](docs/screenshots/phase11-r1-documents.png) · [自動化](docs/screenshots/phase11-r1-automation.png) · [期限警告](docs/screenshots/phase11-r1-demo-warning.png)
 
 ### 通常環境
 
-通常環境は既存のSpring Securityログインを使用します。初回は `TASKMAIL_ADMIN_USERNAME` と14文字以上の `TASKMAIL_ADMIN_PASSWORD` を設定して起動してください。デモ用設定は通常環境に適用されません。
+通常プロファイルは既存のSpring Securityログインを使います。初期管理者を設定するには `TASKMAIL_ADMIN_USERNAME` と、14文字以上の `TASKMAIL_ADMIN_PASSWORD` を指定してください。デモ設定は通常プロファイルに適用されません。
 
 ### テスト
 
@@ -29,9 +33,11 @@ java -jar target\taskmail-assist-0.0.1-SNAPSHOT.jar --spring.profiles.active=dem
 .\mvnw.cmd clean package
 ```
 
+Phase 11-R1の隔離ビルドではJUnit 45件、失敗0、エラー0、スキップ0を確認しました。生成物と手動確認の範囲は[リリース確認表](docs/phase11-release-checklist.md)に記載しています。
+
 ## English
 
-TaskMail Assist is a Java/Spring Boot workspace for trade and SCM order tasks, contacts, email drafts, Excel/CSV import, and Purchase Order or Commercial Invoice generation. It uses Spring Security, MyBatis, H2 Database and Thymeleaf.
+TaskMail Assist is a Java/Spring Boot workspace for trade and SCM order tasks, contacts, email drafts, Excel/CSV import, and Purchase Order or Commercial Invoice generation. It uses Spring Security, MyBatis, H2 Database, and Thymeleaf.
 
 ### Start the demo
 
@@ -42,18 +48,24 @@ Install Java 17, then run:
 java -jar target\taskmail-assist-0.0.1-SNAPSHOT.jar --spring.profiles.active=demo
 ```
 
-Open `http://localhost:8080/login` and choose **Try Demo**, or open `http://localhost:8080/demo/start` directly. No account is required. Each visitor receives a separate guest identity, workspace and fictional order data. Sign out removes that visitor's server-side records. A session expires after 60 minutes of inactivity or 180 minutes total.
+Open `http://localhost:8080/login` and choose **Try Demo**, or open `http://localhost:8080/demo/start` directly. No account is required. Each visitor gets a guest identity, workspace, and fictional order data. The header shows DEMO MODE and the remaining time. **Reset Demo** restores the initial sample state. Sign out or expiry removes that guest's records. A session expires after 60 minutes of inactivity or 180 minutes total.
 
-The demo H2 database is stored at `data/demo/taskmail-demo`; demo file storage is `data/demo/files`. The regular `data/taskmailassist` database remains separate, and startup fails if the demo profile resolves to a different datasource. Outlook and Gmail use local simulated accounts and draft saves; the demo does not connect to external mail services.
+The demo H2 database is stored at `data/demo/taskmail-demo`; demo files go to `data/demo/files`. It is separate from the regular `data/taskmailassist` database, and startup checks the effective datasource URL. Outlook and Gmail use local simulated accounts and draft saves. The demo does not connect to external mail services.
 
 The sample CSV is `samples/phase11-demo-orders.csv`; an existing Excel example is `SAP_Sales_Order_sample.xlsx`. See the [demo guide](docs/phase11-demo-guide.md), [architecture](docs/phase11-demo-architecture.md), and [Phase 11 report](docs/phase11-report.md).
 
+### Phase 11-R1 screenshots
+
+[Login](docs/screenshots/phase11-r1-login.png) · [Dashboard](docs/screenshots/phase11-r1-dashboard.png) · [Orders](docs/screenshots/phase11-r1-orders.png) · [Contacts](docs/screenshots/phase11-r1-contacts.png) · [Email](docs/screenshots/phase11-r1-email.png) · [Documents](docs/screenshots/phase11-r1-documents.png) · [Automation](docs/screenshots/phase11-r1-automation.png) · [Session warning](docs/screenshots/phase11-r1-demo-warning.png)
+
 ### Regular environment
 
-The regular profile keeps the existing Spring Security login. Set `TASKMAIL_ADMIN_USERNAME` and a `TASKMAIL_ADMIN_PASSWORD` of at least 14 characters for the initial administrator. Demo settings are not applied to the regular profile.
+The regular profile keeps the existing Spring Security login. Set `TASKMAIL_ADMIN_USERNAME` and a `TASKMAIL_ADMIN_PASSWORD` of at least 14 characters for the initial administrator. Demo settings do not apply to the regular profile.
 
 ### Tests
 
 ```powershell
 .\mvnw.cmd clean package
 ```
+
+The isolated Phase 11-R1 build completed with 45 JUnit tests, 0 failures, 0 errors, and 0 skipped tests. See the [release checklist](docs/phase11-release-checklist.md) for verified and outstanding items.

@@ -136,7 +136,39 @@
 		storeKey = key;
 		bootstrapPromise = (async () => {
 			try {
-				if (localStorage.getItem(migrationKey) !== 'complete') {
+				const demoGuest = document.body.dataset.userRole === 'ROLE_DEMO';
+				if (demoGuest) {
+					const session = await request('/api/demo/session');
+					const owned = await request(api);
+					const demo = owned.find(workspace => workspace.id === session.workspaceId);
+					if (!demo) throw new Error('The demo workspace was not created for this visitor.');
+					const columns = await request(`${api}/${encodeURIComponent(demo.id)}/columns`);
+					const tasks = await request(`${api}/${encodeURIComponent(demo.id)}/tasks`);
+					const workspace = state.workspaces.find(item => item.id === demo.id) || state.workspaces[0] || {};
+					workspace.id = demo.id;
+					workspace.name = demo.name;
+					workspace.kind = 'trade';
+					workspace.asOf = demo.referenceDate;
+					workspace.columns = columns.map(column => {
+						let options=[];
+						try { options=JSON.parse(column.optionsJson || '[]'); } catch {}
+						return {id:column.id,name:column.name,type:column.type,options,required:column.required,visible:column.visible};
+					});
+					workspace.tasks = tasks;
+					const phase5 = `${api}/${encodeURIComponent(demo.id)}/phase5`;
+					const categories = await request(`${phase5}/categories`);
+					const categoryNames = new Map(categories.map(category => [category.id, category.name]));
+					const contacts = await request(`${phase5}/contacts`);
+					workspace.contacts = contacts.map(contact => ({
+						id:contact.id,company:contact.companyName || '',name:contact.contactName || '',email:contact.email || '',
+						role:categoryNames.get(contact.categoryId) || '',categoryId:contact.categoryId,favorite:Boolean(contact.favorite),
+						language:contact.language || 'ja',country:contact.country || '',image:contact.imageData || ''
+					}));
+					state.workspaces = [workspace];
+					state.active = demo.id;
+					saveLocal();
+				}
+				if (!demoGuest && localStorage.getItem(migrationKey) !== 'complete') {
 					await request(`${api}/import`, {
 						method: 'POST', body: JSON.stringify(migrationPayload(database))
 					});
@@ -150,7 +182,7 @@
 					await queue(workspace.id, () => syncWorkspaceNow(workspace));
 				}
 				saveLocal();
-				localStorage.setItem(migrationKey, 'complete');
+				if (!demoGuest) localStorage.setItem(migrationKey, 'complete');
 				document.body.dataset.workspaceReady='true';
 				notify('ワークスペースとタスクをH2 Databaseと同期しました。',
 					'Workspaces and tasks are synchronized with H2 Database.');

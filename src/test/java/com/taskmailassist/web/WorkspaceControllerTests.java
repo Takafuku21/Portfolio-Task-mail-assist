@@ -34,6 +34,10 @@ class WorkspaceControllerTests {
 						"""))
 				.andExpect(status().isNoContent());
 
+		mockMvc.perform(get("/api/workspaces/ws-test/columns"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].id").value("task"));
+
 		mockMvc.perform(put("/api/workspaces/ws-test/tasks/T-001").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
 					.contentType(MediaType.APPLICATION_JSON)
 					.content("{\"values\":{\"task\":\"納期を確認\",\"due\":\"2026-12-20\"}}"))

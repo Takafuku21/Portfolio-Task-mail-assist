@@ -12,7 +12,7 @@ public final class DemoEnvironmentPostProcessor implements EnvironmentPostProces
         boolean demo=environment.acceptsProfiles(org.springframework.core.env.Profiles.of("demo"));
         if(!demo)return;
         String url=environment.getProperty("spring.datasource.url","");
-        if(!url.startsWith("jdbc:h2:file:./data/demo/taskmail-demo;"))
-            throw new IllegalStateException("Demo profile requires its dedicated ./data/demo/taskmail-demo H2 database; refusing to initialize another datasource.");
+        if(!DemoDatabaseUrl.isolated(url))
+            throw new IllegalStateException("Demo profile requires an H2 file directly under ./data/demo; refusing to initialize another datasource.");
     }
 }

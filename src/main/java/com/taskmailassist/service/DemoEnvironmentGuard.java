@@ -12,7 +12,7 @@ public class DemoEnvironmentGuard implements ApplicationRunner {
     private final String url;
     public DemoEnvironmentGuard(@Value("${spring.datasource.url}") String url){this.url=url;}
     @Override public void run(ApplicationArguments args) {
-        if(!url.startsWith("jdbc:h2:file:./data/demo/taskmail-demo;"))
-            throw new IllegalStateException("Demo profile requires its dedicated ./data/demo/taskmail-demo H2 database; refusing to start against another datasource.");
+        if(!DemoDatabaseUrl.isolated(url))
+            throw new IllegalStateException("Demo profile requires an H2 file directly under ./data/demo; refusing to start against another datasource.");
     }
 }

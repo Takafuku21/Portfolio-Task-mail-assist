@@ -91,22 +91,30 @@ public class DemoSessionService {
     @Transactional public void reset(String id) {
         Map<String,Object>s=workspaces.activeDemoSession(id);
         if(s==null||!valid(id))throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.UNAUTHORIZED,"Demo session expired");
-        workspaces.deleteOwnedWorkspaces(String.valueOf(s.get("userId")));
+        String userId=String.valueOf(s.get("userId")),workspaceId=String.valueOf(s.get("workspaceId"));
+        workspaces.deleteOwnedWorkspaces(userId);
+        deleteUserFiles(userId);
+        workspaces.insert(new WorkspaceRecord(workspaceId,"Demo Trade Operations","demo",LocalDate.now()),userId);
+        seed(workspaceId);
     }
     @Transactional public void end(String id) {
         Map<String,Object>s=workspaces.demoSession(id); if(s==null)return;
         String userId=String.valueOf(s.get("userId")), ws=String.valueOf(s.get("workspaceId"));
         if(s.get("endedAt")==null)workspaces.endDemoSession(id,LocalDateTime.now(),"pending cleanup");
         try {
-            Path userDir=storageRoot.resolve(userId).normalize();
-            if(userDir.startsWith(storageRoot) && Files.exists(userDir)) {
-                try(var paths=Files.walk(userDir)) { for(Path path:paths.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(path); }
-            }
+            deleteUserFiles(userId);
             workspaces.deleteOwnedWorkspaces(userId);
             users.deleteDemoUser(userId);
             workspaces.deleteDemoSession(id);
         } catch(Exception ex) {
             workspaces.endDemoSession(id,LocalDateTime.now(),ex.getClass().getSimpleName()+": "+Objects.toString(ex.getMessage(),"cleanup failed"));
+        }
+    }
+    private void deleteUserFiles(String userId) {
+        Path userDir=storageRoot.resolve(userId).normalize();
+        if(userDir.startsWith(storageRoot) && Files.exists(userDir)) {
+            try(var paths=Files.walk(userDir)) { for(Path path:paths.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(path); }
+            catch(java.io.IOException ex) { throw new IllegalStateException("Could not remove demo files",ex); }
         }
     }
     @Scheduled(fixedDelayString="${taskmail.demo.cleanup-interval:PT15M}")

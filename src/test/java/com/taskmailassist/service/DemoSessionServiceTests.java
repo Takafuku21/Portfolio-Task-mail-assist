@@ -13,6 +13,19 @@ import com.taskmailassist.model.*;
 import tools.jackson.databind.json.JsonMapper;
 
 class DemoSessionServiceTests {
+    @Test void resetRestoresOnlyTheCurrentGuestWorkspaceWithoutStartingANewSession() {
+        WorkspaceMapper workspaces=mock(WorkspaceMapper.class);
+        Map<String,Object> row=new HashMap<>();row.put("id","sid-reset");row.put("userId","uid-reset");row.put("workspaceId","wid-reset");row.put("startedAt",Timestamp.valueOf(LocalDateTime.now().minusMinutes(10)));row.put("lastActivityAt",Timestamp.valueOf(LocalDateTime.now().minusMinutes(1)));row.put("endedAt",null);
+        when(workspaces.activeDemoSession("sid-reset")).thenReturn(row);
+        DemoSessionService service=new DemoSessionService(mock(UserMapper.class),workspaces,mock(TaskMapper.class),mock(PasswordEncoder.class),JsonMapper.builder().build(),"./data/demo/files",Duration.ofMinutes(60),Duration.ofMinutes(180),Duration.ofMinutes(5));
+        service.reset("sid-reset");
+        verify(workspaces).deleteOwnedWorkspaces("uid-reset");
+        verify(workspaces).insert(new WorkspaceRecord("wid-reset","Demo Trade Operations","demo",LocalDate.now()),"uid-reset");
+        verify(workspaces,times(6)).insertColumn(eq("wid-reset"),any(WorkspaceColumn.class));
+        verify(workspaces,never()).endDemoSession(anyString(),any(),anyString());
+        verify(workspaces,never()).deleteDemoSession(anyString());
+    }
+
     @Test void createsSeparateGuestIdentitiesAndWorkspaces() {
         UserMapper users=mock(UserMapper.class); WorkspaceMapper workspaces=mock(WorkspaceMapper.class);
         DemoSessionService service=new DemoSessionService(users,workspaces,mock(TaskMapper.class),mock(PasswordEncoder.class),JsonMapper.builder().build(),"./data/demo/files",Duration.ofMinutes(60),Duration.ofMinutes(180),Duration.ofMinutes(5));
