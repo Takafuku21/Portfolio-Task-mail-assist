@@ -1,0 +1,12 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "TaskMail Assist",
+            "request": "launch",
+            "mainClass": "com.taskmailassist.TaskMailAssistApplication",
+            "projectName": "com.taskmailassist-taskmail-assist"
+        }
+    ]
+}

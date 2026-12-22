@@ -26,9 +26,9 @@ class MailIntegrationControllerTests {
     @Test void outlookDemoDraftIsSavedOnceAndScoped() throws Exception {
         workspaceAndDraft("p8-demo");
         String accounts=mvc.perform(post("/api/workspaces/p8-demo/mail-integrations/demo/OUTLOOK").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        String accountId=json.readTree(accounts).get("id").asText();
+        String accountId=json.readTree(accounts).get("id").asString();
         String draft=mvc.perform(get("/api/workspaces/p8-demo/phase5/drafts")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        String draftId=json.readTree(draft).get(0).get("id").asText();
+        String draftId=json.readTree(draft).get(0).get("id").asString();
         mvc.perform(post("/api/workspaces/p8-demo/mail-integrations/OUTLOOK/accounts/"+accountId+"/drafts/"+draftId).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()))
             .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("SUCCESS"));
         mvc.perform(post("/api/workspaces/p8-demo/mail-integrations/OUTLOOK/accounts/"+accountId+"/drafts/"+draftId).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()))
@@ -46,7 +46,7 @@ class MailIntegrationControllerTests {
     @Test void accountAndDraftCannotCrossWorkspaceBoundary() throws Exception {
         workspaceAndDraft("p8-owner");
         String account=mvc.perform(post("/api/workspaces/p8-owner/mail-integrations/demo/OUTLOOK").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        String accountId=json.readTree(account).get("id").asText();
+        String accountId=json.readTree(account).get("id").asString();
         mvc.perform(post("/api/workspaces/p8-owner/mail-integrations/OUTLOOK/accounts/"+accountId+"/drafts/missing").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()))
             .andExpect(status().isNotFound());
         mvc.perform(get("/api/workspaces/other/mail-integrations/accounts"))

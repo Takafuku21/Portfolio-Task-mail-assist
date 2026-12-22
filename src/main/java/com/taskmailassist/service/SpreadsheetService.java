@@ -3,7 +3,6 @@ package com.taskmailassist.service;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
@@ -51,7 +50,6 @@ import com.taskmailassist.model.ImportOptions;
 import com.taskmailassist.model.ImportMappingProfile;
 import com.taskmailassist.model.TaskRecord;
 import com.taskmailassist.model.WorkspaceColumn;
-import com.taskmailassist.model.WorkspaceRecord;
 
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;

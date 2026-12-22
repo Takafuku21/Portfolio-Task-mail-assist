@@ -17,7 +17,6 @@ import com.taskmailassist.mapper.WorkspaceMapper;
 import com.taskmailassist.model.LegacyTaskRequest;
 import com.taskmailassist.model.LegacyWorkspaceRequest;
 import com.taskmailassist.model.MigrationRequest;
-import com.taskmailassist.model.TaskRecord;
 import com.taskmailassist.model.WorkspaceColumn;
 import com.taskmailassist.model.WorkspaceColumnRequest;
 import com.taskmailassist.model.WorkspaceRecord;

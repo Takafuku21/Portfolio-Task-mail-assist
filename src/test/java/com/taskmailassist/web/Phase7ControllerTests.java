@@ -25,7 +25,7 @@ class Phase7ControllerTests {
  @Test void timerReminderAndNotificationArePersistentAndScoped() throws Exception {
   workspace("p7-clock");
   String timer=mvc.perform(post("/api/workspaces/p7-clock/phase7/timers").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"taskId\":\"t1\",\"durationSeconds\":60}")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("READY")).andReturn().getResponse().getContentAsString();
-  String timerId=json.readTree(timer).get("id").asText();
+  String timerId=json.readTree(timer).get("id").asString();
   mvc.perform(post("/api/workspaces/p7-clock/phase7/timers/"+timerId+"/start").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("RUNNING"));
   mvc.perform(post("/api/workspaces/p7-clock/phase7/timers/"+timerId+"/pause").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PAUSED"));
   mvc.perform(post("/api/workspaces/p7-clock/phase7/timers/"+timerId+"/resume").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("RUNNING"));
@@ -41,7 +41,7 @@ class Phase7ControllerTests {
   workspace("p7-rule");
   String response=mvc.perform(post("/api/workspaces/p7-rule/phase7/rules").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Open tasks\",\"triggerType\":\"DAILY\",\"config\":{\"frequency\":\"DAILY\",\"time\":\"09:00\"},\"conditions\":[{\"columnId\":\"status\",\"operator\":\"EQ\",\"value\":\"Open\"}],\"actions\":[{\"type\":\"NOTIFICATION\",\"title\":\"Rule match\",\"body\":\"Matched\"}]}"))
     .andExpect(status().isOk()).andExpect(jsonPath("$.enabled").value(false)).andReturn().getResponse().getContentAsString();
-  String id=json.readTree(response).get("id").asText();
+  String id=json.readTree(response).get("id").asString();
   mvc.perform(post("/api/workspaces/p7-rule/phase7/rules/"+id+"/test").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())).andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value("t1"));
   mvc.perform(post("/api/workspaces/p7-rule/phase7/rules/"+id+"/run").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("SUCCESS"));
   mvc.perform(get("/api/workspaces/p7-rule/phase7/executions")).andExpect(status().isOk()).andExpect(jsonPath("$[0].targetCount").value(1));

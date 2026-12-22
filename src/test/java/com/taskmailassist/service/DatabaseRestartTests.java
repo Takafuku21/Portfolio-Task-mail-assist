@@ -57,7 +57,7 @@ class DatabaseRestartTests {
 			contactId = String.valueOf(phase5.contacts("phase5-restart", null, null).get(0).get("id"));
 			var template = phase5.saveTemplate("phase5-restart", "", Map.of("name", "Restart template", "kind", "email", "subject", "Persisted", "body", "Snapshot"));
 			templateId = String.valueOf(template.get("id"));
-			var savedDraft=phase5.saveDraft("phase5-restart", "", Map.of("templateId", templateId, "recipientId", contactId, "to", "contact@example.com", "subject", "Saved", "body", "Unchanged snapshot", "taskIds", List.of("R-1")));
+			phase5.saveDraft("phase5-restart", "", Map.of("templateId", templateId, "recipientId", contactId, "to", "contact@example.com", "subject", "Saved", "body", "Unchanged snapshot", "taskIds", List.of("R-1")));
             var library=first.getBean(DocumentTemplateService.class);library.library("phase5-restart");
             first.getBean(TaskService.class).save("phase5-restart","R-1",new TaskWriteRequest(Map.of()));
             var generate=first.getBean(DocumentGenerationService.class);

@@ -3,7 +3,6 @@ package com.taskmailassist.service;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
-import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

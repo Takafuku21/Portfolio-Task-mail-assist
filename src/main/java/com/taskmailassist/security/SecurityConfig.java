@@ -10,7 +10,6 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.security.web.authentication.logout.LogoutHandler;
 import org.springframework.beans.factory.ObjectProvider;
 import com.taskmailassist.service.DemoSessionService;
 import com.taskmailassist.security.DemoSessionFilter;
@@ -20,6 +19,7 @@ import com.taskmailassist.mapper.UserMapper;
 
 @Configuration
 public class SecurityConfig {
+	public static final String LOGIN_FAILURE_SESSION_KEY = "TASKMAIL_LOGIN_FAILURE";
 	@Bean PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(12); }
 
 	@Bean UserDetailsService userDetailsService(UserMapper users) {
@@ -59,7 +59,10 @@ public class SecurityConfig {
 			})
 			.formLogin(form -> form.loginPage("/login").loginProcessingUrl("/login")
 				.usernameParameter("loginId").passwordParameter("password")
-				.defaultSuccessUrl("/", true).failureUrl("/login?error").permitAll())
+				.defaultSuccessUrl("/", true).failureHandler((request,response,exception) -> {
+					request.getSession(true).setAttribute(LOGIN_FAILURE_SESSION_KEY, Boolean.TRUE);
+					response.sendRedirect(request.getContextPath() + "/login?error");
+				}).permitAll())
 			.logout(logout -> logout.logoutUrl("/logout").logoutSuccessUrl("/login?logout")
 				.invalidateHttpSession(true).clearAuthentication(true).deleteCookies("JSESSIONID"))
 			.addFilterBefore(new MustChangePasswordFilter(users), UsernamePasswordAuthenticationFilter.class);

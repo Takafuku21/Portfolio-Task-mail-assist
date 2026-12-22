@@ -72,16 +72,16 @@ public class OutlookDraftService implements MailProvider {
             +"&code_verifier="+encode(codeVerifier);
         JsonNode token=json.readTree(post("https://login.microsoftonline.com/"+encode(tenantId)+"/oauth2/v2.0/token",form,"application/x-www-form-urlencoded"));
         if(token.get("access_token")==null) throw new IllegalStateException("Microsoft did not return an access token");
-        JsonNode me=get("https://graph.microsoft.com/v1.0/me",token.get("access_token").asText());
-        String email=me.get("mail")==null||me.get("mail").isNull()||me.get("mail").asText().isBlank()
-            ?(me.get("userPrincipalName")==null?"":me.get("userPrincipalName").asText())
-            :me.get("mail").asText();
+        JsonNode me=get("https://graph.microsoft.com/v1.0/me",token.get("access_token").asString());
+        String email=me.get("mail")==null||me.get("mail").isNull()||me.get("mail").asString().isBlank()
+            ?(me.get("userPrincipalName")==null?"":me.get("userPrincipalName").asString())
+            :me.get("mail").asString();
         long expires=System.currentTimeMillis()+token.get("expires_in").asLong(3600)*1000L;
         Map<String,Object> out=new LinkedHashMap<>();
         out.put("accountKey","outlook-"+email.toLowerCase(Locale.ROOT));
         out.put("email",email);
-        out.put("access",encrypt(token.get("access_token").asText()));
-        out.put("refresh",token.get("refresh_token")==null||token.get("refresh_token").isNull()?null:encrypt(token.get("refresh_token").asText()));
+        out.put("access",encrypt(token.get("access_token").asString()));
+        out.put("refresh",token.get("refresh_token")==null||token.get("refresh_token").isNull()?null:encrypt(token.get("refresh_token").asString()));
         out.put("expires",new java.sql.Timestamp(expires).toLocalDateTime());
         out.put("scopes",json.writeValueAsString(List.of("openid","profile","offline_access","email","Mail.ReadWrite")));
         out.put("status","CONNECTED");
@@ -104,10 +104,10 @@ public class OutlookDraftService implements MailProvider {
         JsonNode token=json.readTree(post("https://login.microsoftonline.com/"+encode(tenantId)+"/oauth2/v2.0/token",form,"application/x-www-form-urlencoded"));
         if(token.get("access_token")==null) throw new IllegalStateException("Microsoft token refresh failed");
         Map<String,Object> result=new LinkedHashMap<>(account);
-        result.put("encryptedAccessToken",encrypt(token.get("access_token").asText()));
-        result.put("encryptedRefreshToken",token.get("refresh_token")==null||token.get("refresh_token").isNull()?refresh:encrypt(token.get("refresh_token").asText()));
+        result.put("encryptedAccessToken",encrypt(token.get("access_token").asString()));
+        result.put("encryptedRefreshToken",token.get("refresh_token")==null||token.get("refresh_token").isNull()?refresh:encrypt(token.get("refresh_token").asString()));
         result.put("tokenExpiresAt",new java.sql.Timestamp(System.currentTimeMillis()+token.get("expires_in").asLong(3600)*1000L).toLocalDateTime());
-        result.put("accessToken",token.get("access_token").asText());
+        result.put("accessToken",token.get("access_token").asString());
         return result;
     }
 
@@ -132,7 +132,7 @@ public class OutlookDraftService implements MailProvider {
         body.put("bccRecipients",recipients(draft,"bcc"));
         JsonNode created=json.readTree(postJson("https://graph.microsoft.com/v1.0/me/messages",access,json.writeValueAsString(body)));
         if(created.get("id")==null) throw new GraphDraftException(null,"Microsoft did not return a draft ID");
-        String externalId=created.get("id").asText();
+        String externalId=created.get("id").asString();
         List<String> attachmentIds=new ArrayList<>();
         try{
             for(Attachment attachment:attachments){
@@ -141,7 +141,7 @@ public class OutlookDraftService implements MailProvider {
                 payload.put("name",attachment.filename());
                 payload.put("contentBytes",Base64.getEncoder().encodeToString(attachment.content()));
                 JsonNode added=json.readTree(postJson("https://graph.microsoft.com/v1.0/me/messages/"+encodePath(externalId)+"/attachments",access,json.writeValueAsString(payload)));
-                attachmentIds.add(added.get("id")==null?"":added.get("id").asText());
+                attachmentIds.add(added.get("id")==null?"":added.get("id").asString());
             }
             return new DraftResult(externalId,attachmentIds);
         }catch(RuntimeException ex){throw new GraphDraftException(externalId,ex.getMessage());}
