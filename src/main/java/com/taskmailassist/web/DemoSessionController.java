@@ -18,7 +18,7 @@ import com.taskmailassist.service.DemoSessionService;
 @Controller @Profile("demo") @RequiredArgsConstructor
 public class DemoSessionController {
     private final DemoSessionService demos;
-    @PostMapping("/demo/start")
+    @RequestMapping(path="/demo/start",method={RequestMethod.GET,RequestMethod.POST})
     public RedirectView start(HttpServletRequest request) {
         var current=SecurityContextHolder.getContext().getAuthentication();
         if(current!=null&&current.isAuthenticated()&&!current.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_ANONYMOUS"))

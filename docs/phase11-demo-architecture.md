@@ -1,43 +1,43 @@
-# Phase 11 demo architecture
+# Phase 11 デモ環境の構成
 
-## Profiles and storage
+## プロファイルと保存先
 
-The regular application uses the default `local` profile and its existing `./data/taskmailassist` H2 database. The `demo` profile selects `./data/demo/taskmail-demo`, keeps generated files under `./data/demo/files`, disables the H2 console and scheduled Phase 7 rules, and blanks provider credentials. An environment post processor checks the effective datasource URL before datasource initialization and fails startup if it points elsewhere.
+通常アプリは既定の `local` プロファイルを使い、既存の `./data/taskmailassist` にあるH2 Databaseへ接続します。`demo` プロファイルでは、デモ専用の `./data/demo/taskmail-demo` と `./data/demo/files` を使います。H2 ConsoleとPhase 7の定期ルール実行を無効化し、メール連携の認証情報を空にします。Environment Post Processorが、データソース初期化より前に実効URLを検査し、専用パス以外なら起動を止めます。
 
 ```mermaid
 flowchart LR
-  Browser --> DemoLogin[POST /demo/start]
-  DemoLogin --> Guest[Unique DEMO user]
-  Guest --> Workspace[Owned workspace and sample orders]
-  Browser --> Auth[Session and CSRF]
-  Auth --> Gate[Server session gate]
+  Browser[ブラウザー] --> DemoLogin[デモ開始]
+  DemoLogin --> Guest[個別のDEMO利用者]
+  Guest --> Workspace[専用ワークスペースとサンプル注文]
+  Browser --> Auth[セッションとCSRF保護]
+  Auth --> Gate[サーバー側セッション判定]
   Gate --> Workspace
-  Workspace --> H2[Demo-only H2 file]
-  Workspace --> MockMail[Local Outlook/Gmail draft simulation]
+  Workspace --> H2[デモ専用H2 Database]
+  Workspace --> MockMail[Outlook/Gmail模擬下書き]
 ```
 
-Each visit creates a random user ID, login ID, session ID and owned workspace. Existing owner checks apply to all workspace APIs. `DEMO` is excluded from profile and administrator routes. Logout and expiry mark the session ended before removing every owned workspace (foreign-key cascades remove workspace records, including tasks, templates, drafts, documents, attachments and integration records), then remove the demo user. A failed cleanup is retained for the 15-minute retry job. Manual reset deletes that guest's owned workspaces and clears that browser's per-user local store while preserving the session's original maximum lifetime.
+訪問ごとにランダムな利用者ID、ログインID、セッションIDと専用ワークスペースを作成します。すべてのワークスペースAPIで既存の所有者確認を使います。`DEMO`権限ではプロフィールと管理者向け画面を利用できません。ログアウトまたは期限切れ時は先にセッションを終了扱いにし、利用者が所有する全ワークスペースを削除します。外部キーの連鎖削除により、タスク、テンプレート、下書き、書類、添付、連携記録なども削除され、その後デモ利用者を削除します。削除に失敗した記録は、15分間隔の再試行対象として残します。手動リセットではセッション開始時刻を変えずに、その利用者のワークスペースを削除します。
 
-## Session lifecycle
+## セッションの流れ
 
-The server enforces configurable 60-minute inactivity and a fixed 180-minute maximum. The session status endpoint is polling-only and does not update activity. App requests carry `X-Demo-Interaction` only after a browser click, key, input or change event; the root page request also counts as activity. A user can continue an idle session using the explicit POST endpoint. The browser displays a bilingual warning five minutes before the earlier deadline; it cannot extend the three-hour limit.
+サーバー側で設定可能な無操作60分と最大継続180分を判定します。セッション状態の定期取得だけでは操作時刻を更新しません。画面でクリック、キー入力、入力値変更があった後のリクエストには `X-Demo-Interaction` を付けます。トップ画面へのアクセスも有効な操作として扱います。利用者は明示的な継続操作で無操作時間を更新できますが、3時間の上限は延長できません。どちらか早い期限の5分前に警告します。
 
 ```mermaid
 stateDiagram-v2
-  [*] --> Active: Try Demo
-  Active --> Active: User interaction / idle clock reset
-  Active --> Warning: 5 minutes remain
-  Warning --> Active: Continue (idle only)
-  Active --> Expired: 60 minutes idle or 180 minutes total
-  Warning --> Expired: Deadline reached
-  Expired --> Cleanup: Block access immediately
-  Cleanup --> [*]: Delete workspace data and user
+  [*] --> Active: デモ開始
+  Active --> Active: 利用者操作で無操作時間を更新
+  Active --> Warning: 残り5分
+  Warning --> Active: 明示的に継続（無操作期限のみ）
+  Active --> Expired: 60分無操作または開始から180分
+  Warning --> Expired: 期限到達
+  Expired --> Cleanup: 即時にアクセスを拒否
+  Cleanup --> [*]: ワークスペースと利用者を削除
 ```
 
-## Mail safety
+## メール連携の安全制御
 
-The existing Outlook demo provider is reused. Gmail demo drafts return local mock IDs. Demo OAuth authorization and callback URLs are denied in the demo security rules; the scheduled Phase 7 mail automation is disabled. Successful simulated saves appear through the new workspace mailbox endpoint. No provider credentials are read by the demo workflow and no actual mailbox is contacted.
+既存のOutlookデモ用プロバイダーを再利用します。Gmail模擬下書きはローカルの模擬IDを返します。デモプロファイルではOAuth認証開始・戻り先URLを拒否し、Phase 7の定期メール自動処理を無効にします。模擬保存に成功した下書きは、ワークスペースのメールボックスAPIから確認できます。デモ処理ではプロバイダー認証情報を読み込まず、実際のメールボックスへ接続しません。
 
-## Known boundaries
+## 確認範囲と制約
 
-The application's pre-existing timer and automation features remain available as workspace UI features, but the Phase 7 scheduled runner is disabled. Generated documents are stored in the existing workspace-scoped H2 document tables; the demo file-root is reserved for any file-backed artifacts and is deleted per user on cleanup. Browser-pixel and real mobile-device checks require a browser/device environment and were not available during this run.
+既存のタイマー・自動化画面はワークスペース機能として利用できますが、Phase 7の定期実行処理は無効です。生成書類は既存のワークスペース別H2テーブルに保存します。デモファイル領域はファイル形式の成果物用に確保し、削除時には利用者別に消去します。実ブラウザーを使った表示確認と実機スマートフォン確認は、この実行環境にブラウザーがなかったため行っていません。

@@ -13,7 +13,7 @@ Java 17を用意し、Windows PowerShellで実行します。
 java -jar target\taskmail-assist-0.0.1-SNAPSHOT.jar --spring.profiles.active=demo
 ```
 
-`http://localhost:8080/login` を開き、「デモを体験する」を選びます。アカウント登録は不要です。Try Demoは利用者ごとに専用ユーザーとワークスペースを作り、架空の受発注データを用意します。ログアウトで当該利用者のサーバー側データを削除します。デモセッションは60分の無操作または開始から180分で終了します。
+`http://localhost:8080/login` の「デモを体験する」を選ぶか、`http://localhost:8080/demo/start` を直接開きます。アカウント登録は不要です。Try Demoは利用者ごとに専用ユーザーとワークスペースを作り、架空の受発注データを用意します。ログアウトで当該利用者のサーバー側データを削除します。デモセッションは60分の無操作または開始から180分で終了します。
 
 デモ用H2 Databaseは `data/demo/taskmail-demo`、デモ用ファイル領域は `data/demo/files` です。通常環境の `data/taskmailassist` とは分離し、デモ起動前に実効データソースを検査します。Outlook/Gmailは模擬アカウントと下書き保存を使い、外部メールサービスへ接続しません。
 
@@ -42,7 +42,7 @@ Install Java 17, then run:
 java -jar target\taskmail-assist-0.0.1-SNAPSHOT.jar --spring.profiles.active=demo
 ```
 
-Open `http://localhost:8080/login` and choose **Try Demo**. No account is required. Each visitor receives a separate guest identity, workspace and fictional order data. Sign out removes that visitor's server-side records. A session expires after 60 minutes of inactivity or 180 minutes total.
+Open `http://localhost:8080/login` and choose **Try Demo**, or open `http://localhost:8080/demo/start` directly. No account is required. Each visitor receives a separate guest identity, workspace and fictional order data. Sign out removes that visitor's server-side records. A session expires after 60 minutes of inactivity or 180 minutes total.
 
 The demo H2 database is stored at `data/demo/taskmail-demo`; demo file storage is `data/demo/files`. The regular `data/taskmailassist` database remains separate, and startup fails if the demo profile resolves to a different datasource. Outlook and Gmail use local simulated accounts and draft saves; the demo does not connect to external mail services.
 

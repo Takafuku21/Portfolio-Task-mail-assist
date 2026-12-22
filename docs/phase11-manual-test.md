@@ -1,19 +1,21 @@
-# Phase 11 manual test record
+# Phase 11 手動確認記録
 
-## Automated HTTP smoke checks
+## HTTP動作確認
 
-Executed against the packaged JAR using the demo profile on port 18081. The login page rendered Try Demo, a guest session started, the workspace returned three fictional orders, two visitors received distinct workspace IDs, and cross-visitor access returned HTTP 403. The demo OAuth authorization route returned HTTP 403. Outlook and Gmail simulated save endpoints both returned HTTP 200 and the mailbox returned both saved drafts. Manual reset returned HTTP 200 and left the visitor with no server workspace. A deliberately wrong demo datasource URL was rejected by the environment post processor before datasource initialization.
+デモプロファイルで起動したパッケージ済みJARを18081番ポートで確認しました。ログイン画面にTry Demoが表示され、ゲストセッションを開始できました。ワークスペースから架空注文3件を取得でき、二人の訪問者には別のワークスペースIDが割り当てられました。他利用者のワークスペースへのアクセスはHTTP 403でした。デモ中のOAuth認証開始もHTTP 403で拒否されました。OutlookとGmailへの模擬保存はそれぞれHTTP 200となり、メールボックスから両方の下書きを取得できました。手動リセットはHTTP 200となり、利用者のワークスペースがなくなることを確認しました。データソースを `jdbc:h2:mem:regular` に上書きした起動は、データベース初期化より前に拒否されました。
 
-Two concurrent `POST /demo/start` requests carrying the same login-page session cookie created one active guest session and one owned workspace.
+ログイン画面のセッションCookieを使って `POST /demo/start` を同時に2回送ると、アクティブなゲストセッションと所有ワークスペースは一つだけ作成されました。
 
-## Browser and device checks
+パッケージ済みJARに対する `GET /demo/start` の直接アクセスも確認しました。HTTP 302で `/` に転送され、ゲストセッションが有効になり、所有ワークスペースが一つ作成されました。このURLを使う場合も `demo` プロファイルを有効にして起動してください。通常プロファイルではデモ専用エンドポイントは登録されません。
 
-No Chrome, Edge, Playwright or browser automation executable was available in the execution environment. No screenshot or visual mobile-device assertion is claimed. The responsive layout inherits the Phase 10 stylesheet and the new session banner has a narrow-screen stacked layout.
+## ブラウザー・端末確認
 
-## Required scenarios to complete in a browser
+実行環境にChrome、Edge、Playwrightなどのブラウザー実行環境がなかったため、画面の目視確認やスクリーンショットは行っていません。スマートフォン実機での操作も未確認です。既存Phase 10のレスポンシブCSSを使い、セッション警告には狭い画面用の縦並びスタイルを追加しています。
 
-- Confirm both languages on login, guest workspace, mail integration, reset and warning.
-- Import the sample CSV and the existing XLSX, generate and download both document types, attach a generated file, save Outlook and Gmail simulated drafts and review the mailbox list.
-- Leave a session idle for a shortened test duration and confirm server-side expiry; separately test the fixed maximum duration and the cleanup retry path.
-- Repeat the primary workflow at 375/390/768/1024/1440px and confirm keyboard navigation and focus visibility.
-- Confirm sign-out removes records and a new guest starts with a fresh workspace.
+## 今後ブラウザーで確認する項目
+
+- ログイン、ゲスト画面、メール連携、リセット、期限警告で日本語・英語の切替を確認する。
+- サンプルCSVと既存XLSXを取り込み、両書類を生成・ダウンロードする。書類添付、Outlook/Gmail模擬保存、メールボックス確認も行う。
+- 短縮した試験時間で無操作期限を確認し、最大継続時間と削除再試行も個別に確認する。
+- 375/390/768/1024/1440pxで主要操作を確認し、キーボード操作とフォーカス表示も確認する。
+- ログアウト後に記録が削除され、新しいゲストには新しいワークスペースが作られることを確認する。

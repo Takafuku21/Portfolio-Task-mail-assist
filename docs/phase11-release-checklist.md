@@ -1,17 +1,17 @@
-# Phase 11 release checklist
+# Phase 11 リリース確認表
 
-- [x] Keep demo H2 path separate and fail closed when the effective demo datasource URL differs.
-- [x] Add profile-only guest start and a unique least-privilege `DEMO` identity.
-- [x] Use the existing workspace owner checks for guest data separation.
-- [x] Enforce idle and maximum limits on the server, expose warning state and provide explicit continue.
-- [x] Add logout cleanup, cleanup retry scheduling and manual reset.
-- [x] Block demo OAuth entry points and keep scheduled automation disabled.
-- [x] Reuse Outlook demo account and add a Gmail mock; expose saved drafts through a mailbox endpoint.
-- [x] Add bilingual Try Demo and a responsive warning/reset UI.
-- [x] Add fictional order CSV and setup/architecture/manual-test documentation.
-- [x] Full JUnit suite and Maven packaging: 42 tests, 0 failures, 0 errors; JAR produced.
-- [x] Packaged-JAR HTTP smoke: guest, sample orders, separation, OAuth block, simulated Outlook/Gmail save, mailbox listing and reset.
-- [x] Confirm a demo datasource override is rejected before application initialization.
-- [ ] Full browser workflow, visual and device test; execution environment has no browser runner.
-- [ ] Verify 60-minute expiry, three-hour hard cap and 15-minute cleanup with shortened production-profile timings in a browser run.
-- [ ] Capture portfolio screenshots after the manual browser checks.
+- [x] デモH2保存先を分離し、実効データソースURLが異なる場合は起動を拒否する。
+- [x] デモプロファイル限定のゲスト開始処理と、個別の最小権限 `DEMO` 利用者を追加する。
+- [x] 既存のワークスペース所有者確認を使ってデモ利用者間のデータを分離する。
+- [x] 無操作期限と最大継続時間をサーバーで判定し、警告状態と明示的な継続操作を追加する。
+- [x] ログアウト時削除、失敗時の再試行、手動リセットを追加する。
+- [x] デモ中のOAuth入口を拒否し、定期メール自動処理を無効にする。
+- [x] 既存Outlookデモを再利用し、Gmail模擬処理とメールボックス一覧を追加する。
+- [x] 日本語・英語のTry Demo導線とレスポンシブな警告・リセット画面を追加する。
+- [x] 架空注文CSVと起動・構成・手動確認資料を追加する。
+- [x] JUnitとMavenパッケージ化：42件、失敗0、エラー0。JARを生成する。
+- [x] JARのHTTP確認：ゲスト、サンプル注文、利用者分離、OAuth拒否、模擬メール保存、メールボックス、リセット。
+- [x] デモ用データソース以外への上書きを、アプリ初期化前に拒否する。
+- [ ] ブラウザーで業務フロー、表示、端末動作を確認する（実行環境にブラウザーがない）。
+- [ ] ブラウザーで60分の無操作期限、最大3時間、15分間隔の削除を短縮時間で確認する。
+- [ ] ブラウザー確認後にポートフォリオ用スクリーンショットを保存する。

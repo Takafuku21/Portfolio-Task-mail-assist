@@ -1,40 +1,40 @@
-# Phase 11 implementation report
+# Phase 11 実装報告
 
-Date: 2026-12-22 (Asia/Tokyo)
+日付：2026-12-22（日本時間）
 
-## A — demo environment
+## 11-A：デモ環境
 
-Added the `demo` Spring profile, isolated H2/file roots, pre-initialization datasource guard, unique guest account/workspace provisioning, role restrictions, server-side idle/max session checks, warning/continue endpoints, logout cleanup, 15-minute expired-session cleanup retry, and manual reset. Reset and logout target all workspaces owned by the current guest. Existing workspace authorization remains the data boundary.
+`demo` Springプロファイル、分離したH2・ファイル保存先、データソース初期化前の接続先検査、個別ゲストユーザー・ワークスペース作成、権限制御を実装しました。サーバー側で無操作期限・最大継続時間を判定し、期限前警告、継続操作、ログアウト時削除、15分間隔の期限切れ削除再試行、手動リセットを追加しました。削除対象は当該ゲストが所有するすべてのワークスペースです。
 
-## B — simulated email
+## 11-B：模擬メール
 
-Reused the existing Outlook `DEMO` provider. Added local Gmail mock draft IDs, an enabled Gmail demo control, a demo mailbox listing successful simulated saves and a demo-only deny rule for OAuth endpoints. No external mail sends were made. The scheduled Phase 7 runner remains disabled by default in the demo profile.
+既存Outlookの `DEMO` プロバイダーを再利用しました。Gmail模擬下書きID、Gmailデモ操作、成功した模擬保存を表示するメールボックスAPIを追加しました。デモ中はOAuth入口を拒否します。実際のメール送信はしていません。デモプロファイルではPhase 7の定期実行を無効にしています。
 
-## C — business walkthrough
+## 11-C：業務体験
 
-The guest gets a trade workspace with three fictional orders and normal UI features for import/export, templates, document generation, drafts and attachments. Added `samples/phase11-demo-orders.csv`, reset/session UI and responsive warning styling. Existing browser language selection supplies the bilingual login; the warning and reset controls are bilingual.
+ゲストには架空の注文データ3件を用意し、既存UIの取込・出力、テンプレート、書類生成、下書き、添付機能を利用できる構成にしました。`samples/phase11-demo-orders.csv`、セッション警告、デモリセット操作を追加しました。既存の言語切替に合わせ、Try Demo、警告、リセットを日本語・英語で表示します。
 
-## D — verification
+## 11-D：検証
 
-`mvnw.cmd clean package -q` completed successfully: 42 tests, 0 failures, 0 errors, 0 skipped; `target/taskmail-assist-0.0.1-SNAPSHOT.jar` was produced. Unit tests cover separate guest IDs/workspaces, idle expiry, max-duration expiry and the fail-closed datasource guard. Packaged-JAR HTTP smoke verified three sample orders, guest separation (cross-guest HTTP 403), OAuth blocking (HTTP 403), Outlook and Gmail simulated saves (HTTP 200), two mailbox drafts, manual reset, and duplicate concurrent Try Demo submissions producing one workspace. An override to `jdbc:h2:mem:regular` exited before datasource initialization. Visual browser workflows remain outstanding because no browser runner was available; no screenshot is claimed.
+`mvnw.cmd clean package -q` 成功。42テスト、失敗0、エラー0、スキップ0で、`target/taskmail-assist-0.0.1-SNAPSHOT.jar` を生成しました。単体テストでは利用者・ワークスペース分離、無操作期限、最大継続時間、誤ったデータソースを拒否する処理を確認しました。JARのHTTP確認では、直接 `GET /demo/start` からゲスト画面へ遷移し、サンプル注文3件、利用者間分離（HTTP 403）、OAuth拒否（HTTP 403）、Outlook/Gmail模擬保存（HTTP 200）、メールボックス2件、手動リセット、同時デモ開始要求の重複防止を確認しました。`jdbc:h2:mem:regular` への上書きはデータベース初期化前に起動拒否されました。ブラウザー実行環境がなかったため、実画面の操作・表示確認とスクリーンショットは未実施です。
 
-## Launch
+## 起動方法
 
 ```powershell
 java -jar target\taskmail-assist-0.0.1-SNAPSHOT.jar --spring.profiles.active=demo
 ```
 
-URL: `http://localhost:8080/login`. Data is isolated at `data/demo/taskmail-demo`; demo files are scoped under `data/demo/files`. Existing SAP sample workbooks are in the repository root; the new CSV is in `samples/phase11-demo-orders.csv`.
+ログイン画面は `http://localhost:8080/login`、直接開始URLは `http://localhost:8080/demo/start` です。保存先は `data/demo/taskmail-demo` と `data/demo/files` です。既存Excel例はリポジトリ直下の `SAP_Sales_Order_sample.xlsx`、追加したCSV例は `samples/phase11-demo-orders.csv` です。
 
-## Changed areas
+## 変更箇所
 
-- Profile, datasource guard, guest lifecycle, security, mailbox simulation and mapper/schema changes under `src/main/java` and `src/main/resources`.
-- `samples/phase11-demo-orders.csv`.
-- README and the Phase 11 guide, architecture, manual test, release checklist and this report.
+- `src/main/java` と `src/main/resources`：プロファイル、接続先検査、ゲストのライフサイクル、セキュリティ、メール模擬処理、Mapper、DB定義。
+- `samples/phase11-demo-orders.csv`：架空注文CSV。
+- READMEとPhase 11のガイド、構成説明、手動確認記録、リリース確認表、本報告。
 
-## Outstanding
+## 未完了・引継ぎ
 
-- Real browser verification of imports, generated document download/attachment, simulated save-to-mailbox flow and mobile behavior.
-- Shortened-duration integration verification of both expiry paths and scheduled cleanup retry.
-- Screenshots under `docs/screenshots/` after browser checks.
-- Phase 12 can build on this disposable demo foundation by adding explicit persisted inbox message records and a browser-driven end-to-end suite.
+- ブラウザーでの取込、書類生成・ダウンロード・添付、模擬保存後の表示、スマートフォン操作を確認する。
+- 短縮時間設定で期限切れと定期削除再試行を統合確認する。
+- ブラウザー確認後、`docs/screenshots/` にスクリーンショットを保存する。
+- Phase 12では、デモ用受信メールの永続レコードとブラウザー自動E2Eテストを追加できます。
