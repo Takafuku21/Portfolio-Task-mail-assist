@@ -31,6 +31,9 @@ public interface UserMapper {
 	@Insert("INSERT INTO app_users(id,login_id,password_hash,role,enabled,must_change_password) VALUES(#{id},#{loginId},#{passwordHash},#{role},#{enabled},#{mustChangePassword})")
 	int insert(AppUser user);
 
+	@org.apache.ibatis.annotations.Delete("DELETE FROM app_users WHERE id=#{id} AND role='DEMO'")
+	int deleteDemoUser(@Param("id") String id);
+
 	@Update("UPDATE app_users SET login_id=#{loginId}, role=#{role}, enabled=#{enabled}, updated_at=CURRENT_TIMESTAMP WHERE id=#{id}")
 	int updateProfile(@Param("id") String id, @Param("loginId") String loginId, @Param("role") String role, @Param("enabled") boolean enabled);
 

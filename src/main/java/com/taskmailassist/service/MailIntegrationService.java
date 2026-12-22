@@ -51,6 +51,19 @@ public class MailIntegrationService {
         return db.account(ws,String.valueOf(row.get("id")));
     }
     @Transactional public Map<String,Object> demoAccount(String ws,String provider){access.requireWrite(ws);requireWs(ws);String p=provider.toUpperCase(Locale.ROOT);if(!Set.of("OUTLOOK","GMAIL").contains(p))throw bad("Unsupported provider");String id=UUID.randomUUID().toString();Map<String,Object>row=new HashMap<>();row.put("id",id);row.put("ws",ws);row.put("provider",p);row.put("accountKey","demo-"+p.toLowerCase(Locale.ROOT));row.put("email",p.equals("OUTLOOK")?"demo.outlook@example.test":"demo.gmail@example.test");row.put("mode","DEMO");row.put("access",null);row.put("refresh",null);row.put("expires",null);row.put("scopes","[]");row.put("status","CONNECTED");db.addAccount(row);return db.account(ws,id);}
+    public List<Map<String,Object>> mailbox(String ws,String provider){
+        requireWs(ws); String filter=provider==null?"":provider.toUpperCase(Locale.ROOT);
+        List<Map<String,Object>> result=new ArrayList<>();
+        for(Map<String,Object> row:db.mailbox(ws)) {
+            if(!filter.isBlank()&&!filter.equals(String.valueOf(row.get("provider"))))continue;
+            Map<String,Object> item=new LinkedHashMap<>(row);
+            try { item.putAll(json.readValue(String.valueOf(row.get("payloadJson")),new tools.jackson.core.type.TypeReference<Map<String,Object>>(){})); }
+            catch(RuntimeException ignored) { }
+            item.remove("payloadJson");item.put("status","DRAFT");
+            result.add(item);
+        }
+        return result;
+    }
     @Transactional public void disconnect(String ws,String accountId){access.requireWrite(ws);requireWs(ws);if(db.deleteAccount(ws,accountId)==0)throw notFound();}
     public Map<String,Object> status(String ws,String accountId){requireWs(ws);Map<String,Object>a=db.account(ws,accountId);if(a==null)throw notFound();return a;}
     @Transactional public Map<String,Object> saveDraft(String ws,String serviceProvider,String accountId,String draftId){

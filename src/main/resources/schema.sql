@@ -18,6 +18,16 @@ CREATE TABLE IF NOT EXISTS app_users (
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS demo_sessions (
+    id VARCHAR(64) PRIMARY KEY,
+    user_id VARCHAR(64) NOT NULL UNIQUE,
+    workspace_id VARCHAR(64) NOT NULL UNIQUE,
+    started_at TIMESTAMP NOT NULL,
+    last_activity_at TIMESTAMP NOT NULL,
+    ended_at TIMESTAMP,
+    cleanup_error VARCHAR(1000)
+);
+
 ALTER TABLE workspaces ADD COLUMN IF NOT EXISTS owner_user_id VARCHAR(64);
 ALTER TABLE workspaces ADD CONSTRAINT IF NOT EXISTS fk_workspaces_owner FOREIGN KEY (owner_user_id) REFERENCES app_users(id) ON DELETE RESTRICT;
 CREATE INDEX IF NOT EXISTS idx_workspaces_owner ON workspaces(owner_user_id);

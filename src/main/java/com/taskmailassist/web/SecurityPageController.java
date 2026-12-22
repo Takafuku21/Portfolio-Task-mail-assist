@@ -7,12 +7,14 @@ import org.springframework.web.bind.annotation.GetMapping;
 import com.taskmailassist.security.TaskMailPrincipal;
 import com.taskmailassist.service.UserAccountService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.beans.factory.annotation.Value;
 
 @Controller
 public class SecurityPageController {
 	private final UserAccountService accounts;
-	public SecurityPageController(UserAccountService accounts){this.accounts=accounts;}
-	@GetMapping("/login") public String login(){return "login";}
+	private final boolean demoMode;
+	public SecurityPageController(UserAccountService accounts,@Value("${taskmail.demo.enabled:false}") boolean demoMode){this.accounts=accounts;this.demoMode=demoMode;}
+	@GetMapping("/login") public String login(Model model){model.addAttribute("demoMode",demoMode);return "login";}
 	@GetMapping("/profile") public String profile(Model model,@AuthenticationPrincipal TaskMailPrincipal user){model.addAttribute("account",accounts.profile());model.addAttribute("user",user);return "profile";}
 	@GetMapping("/admin/users") public String users(@AuthenticationPrincipal TaskMailPrincipal user,Model model){model.addAttribute("user",user);return "users";}
 }

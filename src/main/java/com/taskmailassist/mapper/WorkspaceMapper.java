@@ -46,6 +46,33 @@ public interface WorkspaceMapper {
 	@Delete("DELETE FROM workspaces WHERE id=#{id}")
 	int deleteWorkspace(@Param("id") String id);
 
+	@org.apache.ibatis.annotations.Delete("DELETE FROM workspaces WHERE owner_user_id=#{userId}")
+	int deleteOwnedWorkspaces(@Param("userId") String userId);
+
+	@Insert("INSERT INTO demo_sessions(id,user_id,workspace_id,started_at,last_activity_at) VALUES(#{id},#{userId},#{workspaceId},#{now},#{now})")
+	int createDemoSession(@Param("id") String id, @Param("userId") String userId, @Param("workspaceId") String workspaceId, @Param("now") java.time.LocalDateTime now);
+
+	@Select("SELECT id,user_id AS \"userId\",workspace_id AS \"workspaceId\",started_at AS \"startedAt\",last_activity_at AS \"lastActivityAt\" FROM demo_sessions WHERE id=#{id} AND ended_at IS NULL")
+	java.util.Map<String,Object> activeDemoSession(@Param("id") String id);
+
+	@Select("SELECT id,user_id AS \"userId\",workspace_id AS \"workspaceId\",started_at AS \"startedAt\",last_activity_at AS \"lastActivityAt\",ended_at AS \"endedAt\",cleanup_error AS \"cleanupError\" FROM demo_sessions WHERE id=#{id}")
+	java.util.Map<String,Object> demoSession(@Param("id") String id);
+
+	@Update("UPDATE demo_sessions SET last_activity_at=#{now} WHERE id=#{id} AND ended_at IS NULL")
+	int touchDemoSession(@Param("id") String id, @Param("now") java.time.LocalDateTime now);
+
+	@Select("SELECT id,user_id AS \"userId\",workspace_id AS \"workspaceId\",started_at AS \"startedAt\",last_activity_at AS \"lastActivityAt\" FROM demo_sessions WHERE ended_at IS NULL")
+	java.util.List<java.util.Map<String,Object>> activeDemoSessions();
+
+	@Select("SELECT id,user_id AS \"userId\",workspace_id AS \"workspaceId\",started_at AS \"startedAt\",last_activity_at AS \"lastActivityAt\",ended_at AS \"endedAt\",cleanup_error AS \"cleanupError\" FROM demo_sessions WHERE ended_at IS NOT NULL AND cleanup_error IS NOT NULL")
+	java.util.List<java.util.Map<String,Object>> demoSessionsNeedingCleanup();
+
+	@Update("UPDATE demo_sessions SET ended_at=#{now},cleanup_error=#{error} WHERE id=#{id}")
+	int endDemoSession(@Param("id") String id, @Param("now") java.time.LocalDateTime now, @Param("error") String error);
+
+	@Delete("DELETE FROM demo_sessions WHERE id=#{id}")
+	int deleteDemoSession(@Param("id") String id);
+
 	@Select("SELECT column_id AS id, name, data_type AS type, options_json AS optionsJson, is_required AS required, position, is_visible AS visible "
 			+ "FROM workspace_columns WHERE workspace_id = #{workspaceId} ORDER BY position, column_id")
 	List<WorkspaceColumn> findColumns(@Param("workspaceId") String workspaceId);

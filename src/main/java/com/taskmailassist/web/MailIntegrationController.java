@@ -29,6 +29,7 @@ public class MailIntegrationController {
     @GetMapping("/accounts/{id}") public Object status(@PathVariable String workspaceId,@PathVariable String id){return service.status(workspaceId,id);}
     @DeleteMapping("/accounts/{id}") public ResponseEntity<Void> disconnect(@PathVariable String workspaceId,@PathVariable String id){service.disconnect(workspaceId,id);return ResponseEntity.noContent().build();}
     @GetMapping("/mappings") public Object mappings(@PathVariable String workspaceId){return service.mappings(workspaceId);}
+    @GetMapping("/mailbox") public Object mailbox(@PathVariable String workspaceId,@RequestParam(required=false)String provider){return service.mailbox(workspaceId,provider);}
     @PostMapping("/{provider}/accounts/{accountId}/drafts/{draftId}") public Object saveDraft(@PathVariable String workspaceId,@PathVariable String provider,@PathVariable String accountId,@PathVariable String draftId){return service.saveDraft(workspaceId,provider,accountId,draftId);}
     @GetMapping("/histories") public Object histories(@PathVariable String workspaceId){return service.histories(workspaceId);}
     private byte[] random(int size){byte[] b=new byte[size];new SecureRandom().nextBytes(b);return b;}
