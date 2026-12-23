@@ -35,7 +35,16 @@ class SecurityIntegrationTests {
 	private static org.springframework.test.web.servlet.request.RequestPostProcessor csrf(){return SecurityMockMvcRequestPostProcessors.csrf();}
 
 	@Test void loginSuccessAndFailureAndAnonymousApiAreProtected() throws Exception {
-		mvc.perform(get("/login")).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"loginId\"")));
+		mvc.perform(get("/login")).andExpect(status().isOk())
+			.andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"loginId\"")))
+			.andExpect(content().string(org.hamcrest.Matchers.containsString("Task Mail Assist")))
+			.andExpect(content().string(org.hamcrest.Matchers.containsString("Make trade workflows more efficient.")))
+			.andExpect(content().string(org.hamcrest.Matchers.containsString("/css/login-citrus.css")))
+			.andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"_csrf\"")))
+			.andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("readonly"))));
+		mvc.perform(post("/login").with(SecurityMockMvcRequestPostProcessors.anonymous())
+				.param("loginId",ADMIN).param("password","test-only-bootstrap-password"))
+			.andExpect(status().isForbidden());
 		mvc.perform(post("/login").with(SecurityMockMvcRequestPostProcessors.anonymous()).with(csrf())
 				.param("loginId",ADMIN).param("password","test-only-bootstrap-password"))
 			.andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/"));

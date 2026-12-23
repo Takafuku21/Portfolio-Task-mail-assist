@@ -1,4 +1,4 @@
-﻿# TaskMail Assist
+# TaskMail Assist
 
 ## 日本語
 
@@ -21,11 +21,20 @@ java -jar target\taskmail-assist-0.0.1-SNAPSHOT.jar --spring.profiles.active=dem
 
 ### Phase 11-R1の画面
 
-[ログイン](docs/screenshots/phase11-r1-login.png) · [ダッシュボード](docs/screenshots/phase11-r1-dashboard.png) · [注文](docs/screenshots/phase11-r1-orders.png) · [連絡先](docs/screenshots/phase11-r1-contacts.png) · [メール](docs/screenshots/phase11-r1-email.png) · [書類](docs/screenshots/phase11-r1-documents.png) · [自動化](docs/screenshots/phase11-r1-automation.png) · [期限警告](docs/screenshots/phase11-r1-demo-warning.png)
+[ログイン（日本語）](docs/screenshots/login-citrus-desktop-ja.png) · [ログイン（English）](docs/screenshots/login-citrus-desktop-en.png) · [ログイン（モバイル）](docs/screenshots/login-citrus-mobile.png) · [ダッシュボード](docs/screenshots/phase11-r1-dashboard.png) · [注文](docs/screenshots/phase11-r1-orders.png) · [連絡先](docs/screenshots/phase11-r1-contacts.png) · [メール](docs/screenshots/phase11-r1-email.png) · [書類](docs/screenshots/phase11-r1-documents.png) · [自動化](docs/screenshots/phase11-r1-automation.png) · [期限警告](docs/screenshots/phase11-r1-demo-warning.png)
 
 ### 通常環境
 
 通常プロファイルは既存のSpring Securityログインを使います。初期管理者を設定するには `TASKMAIL_ADMIN_USERNAME` と、14文字以上の `TASKMAIL_ADMIN_PASSWORD` を指定してください。デモ設定は通常プロファイルに適用されません。
+
+通常ログインとデモ体験を同じログイン画面から利用する場合は、以下をそれぞれ別のターミナルで起動します。
+
+```powershell
+java -jar target\taskmail-assist-0.0.1-SNAPSHOT.jar --spring.profiles.active=local --server.port=8080
+java -jar target\taskmail-assist-0.0.1-SNAPSHOT.jar --spring.profiles.active=demo --server.port=8081
+```
+
+`http://localhost:8080/login` で通常ログイン、または「デモを体験する」を選択できます。デモは8081の既存の開始処理へ接続します。通常DBとデモDB、セッションCookieを分離しています。デモを別のURLで起動する場合は、通常環境の `TASKMAIL_DEMO_START_URL` にその `/demo/start` URLを指定してください。
 
 ### テスト
 
@@ -56,7 +65,7 @@ The sample CSV is `samples/phase11-demo-orders.csv`; an existing Excel example i
 
 ### Phase 11-R1 screenshots
 
-[Login](docs/screenshots/phase11-r1-login.png) · [Dashboard](docs/screenshots/phase11-r1-dashboard.png) · [Orders](docs/screenshots/phase11-r1-orders.png) · [Contacts](docs/screenshots/phase11-r1-contacts.png) · [Email](docs/screenshots/phase11-r1-email.png) · [Documents](docs/screenshots/phase11-r1-documents.png) · [Automation](docs/screenshots/phase11-r1-automation.png) · [Session warning](docs/screenshots/phase11-r1-demo-warning.png)
+[Login (Japanese)](docs/screenshots/login-citrus-desktop-ja.png) · [Login (English)](docs/screenshots/login-citrus-desktop-en.png) · [Login (mobile)](docs/screenshots/login-citrus-mobile.png) · [Dashboard](docs/screenshots/phase11-r1-dashboard.png) · [Orders](docs/screenshots/phase11-r1-orders.png) · [Contacts](docs/screenshots/phase11-r1-contacts.png) · [Email](docs/screenshots/phase11-r1-email.png) · [Documents](docs/screenshots/phase11-r1-documents.png) · [Automation](docs/screenshots/phase11-r1-automation.png) · [Session warning](docs/screenshots/phase11-r1-demo-warning.png)
 
 ### Regular environment
 

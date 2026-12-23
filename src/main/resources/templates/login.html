@@ -1,10 +1,101 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TaskMail Assist | Login</title><link rel="stylesheet" th:href="@{/css/taskmail.css}"><link rel="stylesheet" th:href="@{/css/phase10.css}"></head>
-<body class="security-page"><main class="security-card"><div class="brand"><div class="mark">T</div><div><b>TaskMail Assist</b><small>SECURE WORKSPACE</small></div></div>
-<div class="security-lang"><label for="loginLang">Language / 言語</label><select id="loginLang"><option value="ja">日本語</option><option value="en">English</option></select></div>
-<h1 data-ja="ログイン" data-en="Sign in">ログイン</h1><p data-ja="登録済みのログインIDでサインインしてください。" data-en="Sign in with your registered login ID.">登録済みのログインIDでサインインしてください。</p>
-<div class="notice error" th:if="${loginError}" role="alert" data-ja="ログインIDまたはパスワードを確認してください。" data-en="Check your login ID and password.">ログインIDまたはパスワードを確認してください。</div>
-<form th:if="${demoMode}" method="post" th:action="@{/demo/start}" class="stack"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"><button class="primary" type="submit" data-ja="デモを体験する" data-en="Try Demo">デモを体験する</button></form>
-<div th:if="${demoMode}" class="notice" data-ja="登録不要の独立したデモワークスペースが作成されます。" data-en="A private demo workspace will be created without registration.">登録不要の独立したデモワークスペースが作成されます。</div>
-<form method="post" th:action="@{/login}" class="stack"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"><label><span data-ja="ログインID" data-en="Login ID">ログインID</span><input name="loginId" autocomplete="username" required maxlength="120"></label><label><span data-ja="パスワード" data-en="Password">パスワード</span><input type="password" name="password" autocomplete="current-password" required></label><button class="primary" type="submit" data-ja="ログイン" data-en="Sign in">ログイン</button></form>
-</main><script th:src="@{/js/security-pages.js}"></script></body></html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Task Mail Assist | Login</title>
+  <link rel="stylesheet" th:href="@{/css/login-citrus.css}">
+</head>
+<body>
+<div class="login-page" data-theme="citrus">
+  <div class="background-art" aria-hidden="true">
+    <div class="group left">
+      <div class="tile cargo"></div><div class="tile sea"></div>
+      <div class="tile doc"></div><div class="tile sun"></div><div class="tile micro air"></div>
+    </div>
+    <div class="group right">
+      <div class="tile route"></div><div class="tile cargo"></div>
+      <div class="tile air"></div><div class="tile grid"></div><div class="tile doc"></div>
+    </div>
+  </div>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><strong>TM</strong></div>
+      <div><p class="brandname">Task Mail Assist</p><p class="tagline" data-ja="貿易業務をもっと効率的に。" data-en="Make trade workflows more efficient.">貿易業務をもっと効率的に。</p></div>
+    </div>
+    <div class="lang"><span class="world" aria-hidden="true"></span><select id="loginLang" aria-label="言語 / Language"><option value="ja">日本語</option><option value="en">English</option></select></div>
+  </header>
+  <main>
+    <section class="login-card" aria-labelledby="login-title">
+      <div class="card-head">
+        <h1 id="login-title" data-ja="ログイン" data-en="Welcome back">ログイン</h1>
+        <p data-ja="登録済みのログインIDでサインインしてください。" data-en="Sign in to your Task Mail Assist workspace.">登録済みのログインIDでサインインしてください。</p>
+      </div>
+      <div class="notice error" th:if="${loginError}" role="alert" data-ja="ログインIDまたはパスワードを確認してください。" data-en="Check your login ID and password.">ログインIDまたはパスワードを確認してください。</div>
+      <div class="notice" th:if="${param.logout != null}" role="status" data-ja="ログアウトしました。" data-en="You have been signed out.">ログアウトしました。</div>
+      <div class="notice" th:if="${param.expired != null}" role="status" data-ja="デモセッションの有効期限が切れました。もう一度デモを開始できます。" data-en="Your demo session expired. You can start another demo.">デモセッションの有効期限が切れました。もう一度デモを開始できます。</div>
+      <form method="post" th:action="@{/login}" class="login-form">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <div class="field"><label for="loginId" data-ja="ログインID" data-en="Login ID">ログインID</label><input id="loginId" name="loginId" autocomplete="username" required maxlength="120" placeholder="ログインIDを入力" data-ja-placeholder="ログインIDを入力" data-en-placeholder="Enter your login ID"></div>
+        <div class="field">
+          <label for="password" data-ja="パスワード" data-en="Password">パスワード</label>
+          <div class="password-field">
+            <input id="password" type="password" name="password" autocomplete="current-password" required placeholder="パスワードを入力" data-ja-placeholder="パスワードを入力" data-en-placeholder="Enter your password">
+            <button id="togglePassword" class="password-toggle" type="button" aria-controls="password" aria-label="パスワードを表示" aria-pressed="false" title="パスワードを表示">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="m3 3 18 18"/></svg>
+            </button>
+          </div>
+        </div>
+        <button class="login-button" type="submit" data-ja="ログイン" data-en="Sign in">ログイン</button>
+      </form>
+      <div th:if="${demoMode or !#strings.isEmpty(demoStartUrl)}">
+        <div class="divider" data-ja="または" data-en="or">または</div>
+        <form th:if="${demoMode}" method="post" th:action="@{/demo/start}">
+          <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+          <button class="demo-button" type="submit"><span class="play" aria-hidden="true"></span><span data-ja="デモを体験する" data-en="Try Demo">デモを体験する</span></button>
+        </form>
+        <a th:unless="${demoMode}" class="demo-button" th:href="${demoStartUrl}"><span class="play" aria-hidden="true"></span><span data-ja="デモを体験する" data-en="Try Demo">デモを体験する</span></a>
+        <p class="demo-note" data-ja="アカウント登録不要・架空データで体験" data-en="No account required · Sample data only">アカウント登録不要・架空データで体験</p>
+      </div>
+    </section>
+  </main>
+</div>
+<script th:src="@{/js/security-pages.js}"></script>
+<script>
+(() => {
+  const lang = document.getElementById('loginLang');
+  if (!lang) return;
+  const password = document.getElementById('password');
+  const togglePassword = document.getElementById('togglePassword');
+  const updatePasswordToggle = () => {
+    const visible = password.type === 'text';
+    const label = lang.value === 'en'
+      ? (visible ? 'Hide password' : 'Show password')
+      : (visible ? 'パスワードを非表示' : 'パスワードを表示');
+    togglePassword.setAttribute('aria-label', label);
+    togglePassword.setAttribute('title', label);
+    togglePassword.setAttribute('aria-pressed', String(visible));
+  };
+  togglePassword.addEventListener('click', () => {
+    password.type = password.type === 'password' ? 'text' : 'password';
+    updatePasswordToggle();
+  });
+  const requested = new URLSearchParams(location.search).get('lang');
+  const saved = localStorage.getItem('taskmail-ui-language');
+  if (requested === 'ja' || requested === 'en') lang.value = requested;
+  else if (saved === 'ja' || saved === 'en') lang.value = saved;
+  const apply = () => {
+    const language = lang.value;
+    document.documentElement.lang = language;
+    document.querySelectorAll('[data-ja][data-en]').forEach(el => { el.textContent = el.dataset[language]; });
+    document.querySelectorAll('[data-ja-placeholder][data-en-placeholder]').forEach(el => { el.placeholder = el.dataset[language + 'Placeholder']; });
+    localStorage.setItem('taskmail-ui-language', language);
+    updatePasswordToggle();
+  };
+  lang.addEventListener('change', apply);
+  apply();
+})();
+</script>
+</body>
+</html>

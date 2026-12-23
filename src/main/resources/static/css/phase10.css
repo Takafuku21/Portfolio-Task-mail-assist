@@ -96,3 +96,195 @@ html[data-ws-dark='1'] .security-card{background:var(--ws-surface);color:var(--i
 @media(max-width:900px){.compose-layout{grid-template-columns:minmax(0,1fr)}.compose-preview #p5_generated{max-height:none}}
 
 .demo-session-banner{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:12px;margin:0 0 14px;padding:12px 16px;border:1px solid #99d7d2;border-radius:12px;background:#e9f7f5;color:#134e4a}.demo-session-banner.warning{border-color:#d79b34;background:#fff6df;color:#60430a}.demo-session-mode{padding:4px 8px;border-radius:6px;background:#087f78;color:#fff;font-size:11px;letter-spacing:.04em}.demo-session-banner.warning .demo-session-mode{background:#79530d}.demo-session-banner [data-message]{flex:1;min-width:180px}.demo-session-banner[hidden]{display:none}@media(max-width:600px){.demo-session-banner{align-items:flex-start;flex-direction:column}.demo-session-banner [data-message]{min-width:0}}
+
+/* Home: keep feature shortcuts together and reduce space inside each tile. */
+.dashboard{gap:12px}
+.dashboard .dash-hero{min-height:0;padding:14px 18px;gap:12px;border-radius:14px}
+.dashboard .dash-hero h2{font-size:22px;margin:3px 0;line-height:1.25}
+.dashboard .dash-hero p{font-size:12px}
+.dashboard .metric-grid{gap:8px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.dashboard .metric{min-height:60px;padding:9px 12px;gap:9px;border-radius:11px}
+.dashboard .metric-icon{width:30px;height:30px;padding:6px;border-radius:8px}
+.dashboard .metric strong{font-size:23px;margin-top:0}
+.dashboard .metric small{font-size:11px;line-height:1.35}
+.dashboard .dash-section{gap:7px}
+.dashboard .section-heading{margin:0;gap:4px}
+.dashboard .section-heading h2{font-size:15px}
+.dashboard .section-heading p{font-size:11px}
+.dashboard .action-grid{gap:8px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.dashboard .action-card{display:grid;grid-template-columns:30px minmax(0,1fr);align-content:start;align-items:center;gap:5px 8px;min-height:0;padding:11px;border-radius:11px}
+.dashboard .action-card .action-icon{grid-column:1;grid-row:1;width:30px;height:30px;padding:6px;margin:0;border-radius:8px}
+.dashboard .action-card b{grid-column:2;font-size:13px;line-height:1.4}
+.dashboard .action-card small{grid-column:1/-1;font-size:11px;line-height:1.45}
+.dashboard .action-card .action-link{grid-column:1/-1;font-size:11px;padding:0;margin:0;line-height:1.3}
+.dashboard .support-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.dashboard .support-item{min-height:54px;padding:8px 10px;gap:8px;border-radius:10px}
+.dashboard .support-item>.nav-icon{width:28px;height:28px;padding:5px;border-radius:7px;flex:none}
+.dashboard .support-item b{font-size:12px;line-height:1.35}
+.dashboard .support-item small{font-size:10px;line-height:1.4}
+.dashboard>.grid.two{order:1;gap:10px}
+.dashboard>.preset-panel{order:2;padding:12px 15px}
+.dashboard>.demo-strip{order:3}
+.dashboard .dash-panel{padding:13px}
+.dashboard .dash-panel .head{padding-bottom:8px}
+.dashboard .dash-panel .head h2{font-size:15px}
+.dashboard .dash-panel .listrow{min-height:48px;padding-block:8px}
+@media(max-width:1100px){
+  .dashboard .action-grid,.dashboard .support-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:680px){
+  .dashboard{gap:10px}
+  .dashboard .dash-hero{padding:12px;gap:9px}
+  .dashboard .dash-hero h2{font-size:19px}
+  .dashboard .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .dashboard .metric{min-height:52px;padding:7px 9px;gap:7px}
+  .dashboard .metric strong{font-size:21px}
+  .dashboard .action-grid{gap:6px}
+  .dashboard .action-card{padding:9px;gap:4px 6px;grid-template-columns:26px minmax(0,1fr)}
+  .dashboard .action-card .action-icon{width:26px;height:26px;padding:5px}
+  .dashboard .action-card b{font-size:12px}
+  .dashboard .action-card small{font-size:10px;line-height:1.4}
+  .dashboard .support-grid{gap:6px}
+  .dashboard .support-item{padding:7px;gap:6px;min-height:50px}
+  .dashboard .support-item>.nav-icon{display:block;width:24px;height:24px;padding:4px}
+  .dashboard .support-item b{font-size:11px}
+  .dashboard .section-heading p{font-size:10px}
+}
+
+/* Home overview: reserve the first screen for all feature entry points. */
+.home-overview .main{padding:12px 22px 16px}
+.home-overview .workspace-context{margin-bottom:8px;padding:6px 10px;min-height:0}
+.home-overview .ws-symbol{width:30px;height:30px}
+.home-overview .top{padding-bottom:8px;margin-bottom:8px;gap:10px;align-items:center}
+.home-overview .top h1{font-size:24px;margin:0;line-height:1.2}
+.home-overview .top #subtitle{font-size:11px}
+.home-overview .top .eyebrow{display:none}
+.home-overview #localeHint{margin:0 0 8px!important;font-size:10px}
+.home-overview .demo-session-banner{margin-bottom:8px;padding:6px 10px;gap:8px;font-size:11px}
+.home-overview .demo-session-banner .smallbtn{min-height:32px;padding:4px 8px}
+.home-overview .dashboard{gap:8px}
+.home-overview .dashboard .dash-hero{padding:9px 13px;border-radius:11px}
+.home-overview .dashboard .dash-hero h2{font-size:18px;margin:2px 0}
+.home-overview .dashboard .dash-hero p{display:none}
+.home-overview .dashboard .dash-hero small{font-size:10px}
+.home-overview .dashboard .metric{min-height:48px;padding:6px 10px}
+.home-overview .dashboard .metric strong{font-size:20px}
+.home-overview .dashboard .action-card{padding:8px 10px;gap:3px 7px}
+.home-overview .dashboard .action-card .action-link{display:none}
+.home-overview .dashboard .action-card small{font-size:10px;line-height:1.3}
+.home-overview .dashboard .support-item{min-height:44px;padding:6px 9px}
+.home-overview .dashboard .section-heading h2{font-size:14px}
+.home-overview .dashboard .dash-section{gap:5px}
+.home-overview .dashboard .home-details{order:1;padding:8px 12px}
+.home-overview .home-details summary{cursor:pointer;font-size:12px;font-weight:650;min-height:24px;line-height:24px}
+.home-overview .home-details[open]>.grid{margin-top:8px}
+.home-overview .dashboard>.preset-panel{padding:7px 12px}
+.home-overview .preset-panel summary{font-size:12px}
+.home-overview .preset-panel summary br,.home-overview .preset-panel summary small{display:none}
+.home-overview .dashboard>.demo-strip{font-size:10px;padding:6px 10px}
+.home-overview .foot{margin-top:8px;font-size:10px}
+@media(min-width:901px){
+  .home-overview .dashboard .action-grid,.home-overview .dashboard .support-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .home-overview .top>.workspace-select{flex:1 1 auto;width:auto;max-width:720px;margin-left:auto;justify-content:flex-end}
+  .home-overview .top>.workspace-select #workspace{flex:1;max-width:240px}
+  .home-overview .top>.workspace-select .user-menu{max-width:210px;min-width:0}
+  .home-overview .user-menu summary{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media(max-width:900px){
+  .home-overview .main{padding:10px 12px 16px}
+  .home-overview .top>.workspace-select{gap:5px}
+  .home-overview .dashboard .action-card small{display:none}
+  .home-overview .section-heading p{display:none}
+}
+@media(max-width:680px){
+  .home-overview .main{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+  .home-overview .top #subtitle,.home-overview #localeHint{display:none}
+  .home-overview .top h1{font-size:20px}
+  .home-overview .workspace-context{margin-bottom:6px}
+  .home-overview .dashboard .dash-hero{padding:8px 10px;gap:6px}
+  .home-overview .dashboard .dash-hero .hero-actions{display:flex;width:auto}
+  .home-overview .dashboard .dash-hero button{min-height:36px;padding:6px;font-size:11px}
+  .home-overview .dashboard .dash-hero small{display:none}
+  .home-overview .dashboard .metric{min-height:40px;padding:5px 7px}
+  .home-overview .dashboard .metric-icon{width:24px;height:24px;padding:4px}
+  .home-overview .dashboard .metric strong{font-size:17px}
+  .home-overview .dashboard .metric small{font-size:10px}
+  .home-overview .dashboard .support-item small{display:none}
+  .home-overview .dashboard .support-item{min-height:40px}
+}
+
+/* Compact all workspace pages except the address book and Home. */
+.workspace-overview .main{padding:12px 20px 20px;min-width:0}
+.workspace-overview .workspace-context{margin-bottom:8px;padding:6px 10px}
+.workspace-overview .ws-symbol{width:30px;height:30px}
+.workspace-overview .top{padding-bottom:8px;margin-bottom:8px;gap:10px;align-items:center}
+.workspace-overview .top>div:first-child{min-width:0;flex:1 1 150px}
+.workspace-overview .top h1{font-size:24px;margin:0;line-height:1.2}
+.workspace-overview .top #subtitle{font-size:11px}
+.workspace-overview .top .eyebrow{display:none}
+.workspace-overview #localeHint{font-size:10px;margin:0 0 8px!important}
+.workspace-overview .demo-session-banner{margin-bottom:8px;padding:6px 10px;gap:8px;font-size:11px}
+.workspace-overview .card{padding:12px;border-radius:11px;min-width:0}
+.workspace-overview #view .stack,.workspace-overview #view .grid{gap:9px}
+.workspace-overview #view .head{gap:8px;margin-bottom:6px}
+.workspace-overview #view h2{font-size:16px;line-height:1.35}
+.workspace-overview #view h3{font-size:14px}
+.workspace-overview #view button{min-height:34px;padding:6px 9px;font-size:12px;white-space:normal;overflow-wrap:anywhere}
+.workspace-overview #view input:not([type=checkbox]):not([type=radio]),.workspace-overview #view select{min-height:34px;padding:6px 9px;max-width:100%;font-size:13px}
+.workspace-overview #view textarea{min-height:84px;font-size:13px;padding:8px;max-width:100%}
+.workspace-overview #view label{font-size:11px;margin-bottom:2px}
+.workspace-overview #view .notice{padding:7px 10px;font-size:11px;line-height:1.45}
+.workspace-overview #view .muted,.workspace-overview #view small{font-size:11px;overflow-wrap:anywhere}
+.workspace-overview #view .row{gap:6px;min-width:0}
+.workspace-overview #view .listrow{padding:7px 0;min-height:0;gap:8px;flex-wrap:wrap}
+.workspace-overview #view .toolbar{gap:7px;margin-bottom:6px}
+.workspace-overview #view .toolbar>div{min-width:140px}
+.workspace-overview #view .tablewrap,.workspace-overview #view .table-wrap{min-width:0;max-width:100%}
+.workspace-overview #view table{min-width:0;width:100%;font-size:11px;white-space:normal}
+.workspace-overview #view th,.workspace-overview #view td{padding:6px 7px;white-space:normal;overflow-wrap:anywhere;max-width:240px}
+.workspace-overview #view th button{font-size:11px;padding:4px;min-height:28px}
+.workspace-overview #view table input:not([type=checkbox]),.workspace-overview #view table select{width:100%;min-width:0}
+.workspace-overview #view .preview{padding:8px;overflow-wrap:anywhere;white-space:pre-wrap}
+.workspace-overview #view .fieldgrid,.workspace-overview #view .doc-form{gap:8px}
+.workspace-overview #view .colrow{padding:7px 0;gap:7px}
+.workspace-overview #view .import-drop{padding:10px;gap:6px}
+.workspace-overview #view .import-steps li{padding:5px;font-size:10px;min-width:0}
+.workspace-overview #view .compose-layout{gap:12px}
+.workspace-overview #view .compose-preview{padding:11px}
+.workspace-overview #view .compose-preview textarea{min-height:130px}
+.workspace-overview #view .automation-flow-label{padding-top:3px;font-size:12px;gap:6px}
+.workspace-overview .foot{margin-top:10px;font-size:10px}
+@media(min-width:1101px){
+  .workspace-overview .top>.workspace-select{flex:1 1 auto;width:auto;max-width:720px;margin-left:auto}
+  .workspace-overview .top>.workspace-select #workspace{flex:1;max-width:240px}
+  .workspace-overview .user-menu{max-width:210px;min-width:0}
+  .workspace-overview .user-menu summary{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .workspace-overview #view>.stack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .workspace-overview #view>.stack>.card:only-child{grid-column:1/-1}
+  .workspace-overview #view>.stack>.grid{grid-column:1/-1}
+  .workspace-overview #view>.stack>.card .grid.three{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .workspace-overview #view>.stack>.card .grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:1100px){
+  .workspace-overview .main{padding:10px 12px 20px}
+  .workspace-overview #view .grid.three,.workspace-overview #view .grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:680px){
+  .workspace-overview .main{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+  .workspace-overview .top h1{font-size:21px}
+  .workspace-overview .top #subtitle,.workspace-overview #localeHint{display:none}
+  .workspace-overview #view .card{padding:10px}
+  .workspace-overview #view .head{flex-wrap:wrap}
+  .workspace-overview #view .grid.three,.workspace-overview #view .grid.four,.workspace-overview #view .fieldgrid,.workspace-overview #view .doc-form{grid-template-columns:minmax(0,1fr)}
+  .workspace-overview #view input:not([type=checkbox]):not([type=radio]),.workspace-overview #view select,.workspace-overview #view textarea{font-size:16px;min-height:40px}
+  .workspace-overview #view button{min-height:40px}
+  .workspace-overview #view .toolbar>div{min-width:0;flex:1 1 100%}
+  .workspace-overview #view .colrow{grid-template-columns:minmax(0,1fr)}
+}
+.workspace-overview .page-section{min-width:0;border:1px solid var(--line);border-radius:11px;background:var(--ws-surface,#fff)}
+.workspace-overview .page-section>summary{cursor:pointer;padding:11px 13px;font-size:13px;font-weight:650;overflow-wrap:anywhere}
+.workspace-overview .page-section>.card{border:0;box-shadow:none}
+.workspace-overview .page-section[open]>summary{border-bottom:1px solid var(--line)}
+.workspace-overview #view>.stack>.page-section{grid-column:1/-1}
+.workspace-overview .appearance-card .theme-option{min-height:48px;padding:6px}
+.workspace-overview .appearance-card .appearance-preview{min-width:0}

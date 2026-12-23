@@ -52,3 +52,63 @@
   document.getElementById('uiLang')?.addEventListener('change',()=>setTimeout(enhance,0));
   enhance();
 })();
+
+// Apply the home layout to both regular and demo workspaces.
+(() => {
+  const view = document.getElementById('view');
+  if (!view) return;
+  const enhanceHome = () => {
+    const dashboard = view.querySelector('.dashboard');
+    document.body.classList.toggle('home-overview', Boolean(dashboard));
+    const panels = dashboard?.querySelector(':scope > .grid.two');
+    if (panels) {
+      const details = document.createElement('details');
+      details.className = 'home-details card';
+      const summary = document.createElement('summary');
+      summary.dataset.ja = '対応が必要なタスク・お気に入りの連絡先';
+      summary.dataset.en = 'Tasks needing attention and favorite contacts';
+      summary.textContent = document.documentElement.lang === 'en' ? summary.dataset.en : summary.dataset.ja;
+      panels.before(details);
+      details.append(summary, panels);
+    }
+  };
+  new MutationObserver(enhanceHome).observe(view, {childList: true});
+  enhanceHome();
+})();
+
+// Use a denser workspace layout outside Home and the address book.
+(() => {
+  const view = document.getElementById('view');
+  if (!view) return;
+  const updateDensity = () => {
+    const page = document.querySelector('#nav button.active[data-go]')?.dataset.go;
+    document.body.classList.toggle('workspace-overview', Boolean(page && page !== 'contacts' && page !== 'home'));
+  };
+  new MutationObserver(updateDensity).observe(view, {childList: true});
+  updateDensity();
+})();
+
+// Long setup/document screens start with an expandable section overview.
+(() => {
+  const view = document.getElementById('view');
+  if (!view) return;
+  const sectionPages = new Set(['setup', 'doclibrary', 'templates', 'documents', 'import']);
+  const enhanceSections = () => {
+    const page = document.querySelector('#nav button.active[data-go]')?.dataset.go;
+    if (!sectionPages.has(page)) return;
+    const cards = [...view.querySelectorAll(':scope > .card, :scope > .stack > .card, :scope > .stack > .grid > .card, .tm-template-cards > .card')];
+    if (cards.length < 2) return;
+    for (const card of cards) {
+      const heading = card.querySelector('h2') || (card.parentElement.classList.contains('tm-template-cards') ? card.querySelector('b') : null);
+      if (!heading || card.parentElement.classList.contains('page-section')) continue;
+      const section = document.createElement('details');
+      section.className = 'page-section';
+      const summary = document.createElement('summary');
+      summary.textContent = heading.textContent.trim();
+      card.before(section);
+      section.append(summary, card);
+    }
+  };
+  new MutationObserver(enhanceSections).observe(view, {childList: true});
+  enhanceSections();
+})();
