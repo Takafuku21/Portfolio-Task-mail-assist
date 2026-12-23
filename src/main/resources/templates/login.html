@@ -34,6 +34,7 @@
       </div>
       <div class="notice error" th:if="${loginError}" role="alert" data-ja="ログインIDまたはパスワードを確認してください。" data-en="Check your login ID and password.">ログインIDまたはパスワードを確認してください。</div>
       <div class="notice" th:if="${param.logout != null}" role="status" data-ja="ログアウトしました。" data-en="You have been signed out.">ログアウトしました。</div>
+      <div class="notice error" th:if="${param.disabled != null}" role="alert" data-ja="前回のログインは無効になりました。ログインし直すか、デモを開始してください。" data-en="Your previous sign-in is no longer valid. Sign in again or start a demo.">前回のログインは無効になりました。ログインし直すか、デモを開始してください。</div>
       <div class="notice" th:if="${param.expired != null}" role="status" data-ja="デモセッションの有効期限が切れました。もう一度デモを開始できます。" data-en="Your demo session expired. You can start another demo.">デモセッションの有効期限が切れました。もう一度デモを開始できます。</div>
       <form method="post" th:action="@{/login}" class="login-form">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">

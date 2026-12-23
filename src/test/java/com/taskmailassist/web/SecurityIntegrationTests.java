@@ -33,6 +33,27 @@ class SecurityIntegrationTests {
 	private static final String ADMIN="test-admin";
 	private static org.springframework.test.web.servlet.request.RequestPostProcessor admin(){return SecurityMockMvcRequestPostProcessors.user(ADMIN).roles("ADMIN");}
 	private static org.springframework.test.web.servlet.request.RequestPostProcessor csrf(){return SecurityMockMvcRequestPostProcessors.csrf();}
+	@Test void removedDemoPrincipalCannotTrapTheLoginPageInARedirectLoop() throws Exception {
+		var principal=new com.taskmailassist.security.TaskMailPrincipal("removed-demo-user","expired-demo","","DEMO",true,false);
+		var context=SecurityContextHolder.createEmptyContext();
+		context.setAuthentication(new UsernamePasswordAuthenticationToken(principal,null,principal.getAuthorities()));
+		var session=new org.springframework.mock.web.MockHttpSession();
+		session.setAttribute(org.springframework.security.web.context.HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,context);
+		mvc.perform(get("/login").session(session)).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/login?expired"));
+		org.assertj.core.api.Assertions.assertThat(session.isInvalid()).isTrue();
+		mvc.perform(get("/login?expired")).andExpect(status().isOk())
+			.andExpect(content().string(org.hamcrest.Matchers.containsString("Your demo session expired")));
+	}
+	@Test void removedNormalPrincipalIsSignedOutAndCanReopenLogin() throws Exception {
+		var principal=new com.taskmailassist.security.TaskMailPrincipal("removed-normal-user","removed-member","","MEMBER",true,false);
+		var context=SecurityContextHolder.createEmptyContext();
+		context.setAuthentication(new UsernamePasswordAuthenticationToken(principal,null,principal.getAuthorities()));
+		var session=new org.springframework.mock.web.MockHttpSession();
+		session.setAttribute(org.springframework.security.web.context.HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,context);
+		mvc.perform(get("/login").session(session)).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/login?disabled"));
+		org.assertj.core.api.Assertions.assertThat(session.isInvalid()).isTrue();
+		mvc.perform(get("/login?disabled")).andExpect(status().isOk());
+	}
 
 	@Test void loginSuccessAndFailureAndAnonymousApiAreProtected() throws Exception {
 		mvc.perform(get("/login")).andExpect(status().isOk())
