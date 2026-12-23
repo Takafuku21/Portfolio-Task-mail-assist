@@ -1,4 +1,4 @@
 orderNo,customer,product,quantity,status,dueDate
-PO-2026-1042,Sakura Trading Co.,Industrial valves,240,In Progress,2026-12-27
-PO-2026-1043,Northstar Components,Control modules,80,Open,2026-12-31
-PO-2026-1038,Harbor Machinery,Steel fittings,1250,Completed,2026-12-21
+PO-2026-1042,デモ顧客A社,Industrial valves,240,In Progress,2026-12-27
+PO-2026-1043,デモ顧客B社,Control modules,80,Open,2026-12-31
+PO-2026-1038,デモ顧客A社,Steel fittings,1250,Completed,2026-12-21

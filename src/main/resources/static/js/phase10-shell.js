@@ -83,6 +83,7 @@
   const updateDensity = () => {
     const page = document.querySelector('#nav button.active[data-go]')?.dataset.go;
     document.body.classList.toggle('workspace-overview', Boolean(page && page !== 'contacts' && page !== 'home'));
+    document.body.classList.toggle('contacts-overview', page === 'contacts');
   };
   new MutationObserver(updateDensity).observe(view, {childList: true});
   updateDensity();

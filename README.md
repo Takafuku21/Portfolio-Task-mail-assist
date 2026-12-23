@@ -19,6 +19,8 @@ java -jar target\taskmail-assist-0.0.1-SNAPSHOT.jar --spring.profiles.active=dem
 
 サンプルCSVは `samples/phase11-demo-orders.csv`、既存Excel例は `SAP_Sales_Order_sample.xlsx` です。詳細は[デモ操作ガイド](docs/phase11-demo-guide.md)、[構成説明](docs/phase11-demo-architecture.md)、[Phase 11実装報告](docs/phase11-report.md)をご覧ください。
 
+新しいデモセッションには、顔写真付きの架空担当者16人を登録します。[担当者と画像・受注の対応、確認結果](docs/demo-contact-samples.md) · [アドレス帳の画面（8人ずつ表示）](docs/screenshots/demo-contacts-playful-names.png)。
+
 ### Phase 11-R1の画面
 
 [ログイン（日本語）](docs/screenshots/login-citrus-desktop-ja.png) · [ログイン（English）](docs/screenshots/login-citrus-desktop-en.png) · [ログイン（モバイル）](docs/screenshots/login-citrus-mobile.png) · [ダッシュボード](docs/screenshots/phase11-r1-dashboard.png) · [注文](docs/screenshots/phase11-r1-orders.png) · [連絡先](docs/screenshots/phase11-r1-contacts.png) · [メール](docs/screenshots/phase11-r1-email.png) · [書類](docs/screenshots/phase11-r1-documents.png) · [自動化](docs/screenshots/phase11-r1-automation.png) · [期限警告](docs/screenshots/phase11-r1-demo-warning.png)

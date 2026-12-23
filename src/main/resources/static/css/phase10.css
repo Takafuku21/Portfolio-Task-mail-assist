@@ -288,3 +288,56 @@ html[data-ws-dark='1'] .security-card{background:var(--ws-surface);color:var(--i
 .workspace-overview #view>.stack>.page-section{grid-column:1/-1}
 .workspace-overview .appearance-card .theme-option{min-height:48px;padding:6px}
 .workspace-overview .appearance-card .appearance-preview{min-width:0}
+#p5People .contact-portrait{width:80px;height:80px;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block}#p5People .contact-category{color:var(--ws-link);font-weight:650}#p5People .head b{overflow-wrap:anywhere}
+
+/* Address book: eight compact contacts per page, four columns on desktop. */
+.contacts-overview .main{padding:12px 20px 16px;min-width:0}
+.contacts-overview .workspace-context{padding:6px 10px;margin-bottom:8px}
+.contacts-overview .ws-symbol{width:30px;height:30px}
+.contacts-overview .top{padding-bottom:8px;margin-bottom:8px;gap:10px;align-items:center}
+.contacts-overview .top h1{font-size:24px;line-height:1.2;margin:0}
+.contacts-overview .top .eyebrow{display:none}
+.contacts-overview .top #subtitle{font-size:11px}
+.contacts-overview #localeHint{font-size:10px;margin:0 0 8px!important}
+.contacts-overview .demo-session-banner{padding:6px 10px;margin-bottom:8px;gap:8px;font-size:11px}
+.contacts-overview .demo-session-banner button{min-height:32px;padding:4px 8px}
+.contacts-overview .contact-directory{padding:12px;gap:9px;border-radius:12px}
+.contact-directory>.head{margin:0;gap:8px}
+.contact-directory h2{font-size:16px}
+.contact-directory>.head small{font-size:11px}
+.contact-search{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,.4fr);gap:8px}
+.contact-search input,.contact-search select{min-height:36px;padding:7px 10px;font-size:12px}
+.contact-directory .contact-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;align-items:start}
+#p5People .contact-tile{display:flex;flex-direction:column;gap:6px;padding:10px;min-width:0;border-radius:10px;box-shadow:none}
+.contact-identity{display:flex;align-items:center;gap:8px;min-width:0}
+#p5People .contact-portrait{width:44px;height:44px;flex:none;border-radius:9px;aspect-ratio:1;object-fit:cover}
+#p5People .contact-no-photo{display:grid;place-items:center;background:var(--ws-soft);font-size:23px}
+.contact-names{display:grid;gap:2px;min-width:0;flex:1}
+.contact-names b{font-size:13px;line-height:1.3;overflow-wrap:anywhere}
+.contact-company{font-size:11px;line-height:1.3;color:var(--muted);overflow-wrap:anywhere}
+#p5People .contact-favorite{align-self:flex-start;flex:none;min-height:28px;width:28px;padding:3px;font-size:16px;border:0;background:transparent}
+#p5People .contact-category{font-size:10px;line-height:1.4}
+.contact-email{font-size:11px;line-height:1.4;overflow-wrap:anywhere;min-height:31px}
+.contact-actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:auto}
+.contact-directory button,.contact-actions button{min-height:32px;padding:5px 8px;font-size:11px}
+.contact-actions button{flex:1;white-space:nowrap}
+.contact-pagination{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+.contacts-overview .foot{margin-top:8px;font-size:10px}
+@media(min-width:1101px){
+ .contacts-overview .top>div:first-child{min-width:150px;flex:1 1 150px}
+ .contacts-overview .top>.workspace-select{flex:1 1 auto;width:auto;max-width:720px;margin-left:auto}
+ .contacts-overview .top>.workspace-select #workspace{flex:1;max-width:240px}
+ .contacts-overview .user-menu{max-width:210px;min-width:0}
+ .contacts-overview .user-menu summary{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media(max-width:1100px){.contact-directory .contact-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){
+ .contacts-overview .main{padding:10px 12px calc(85px + env(safe-area-inset-bottom))}
+ .contacts-overview .top #subtitle,.contacts-overview #localeHint{display:none}
+ .contact-search{grid-template-columns:minmax(0,1fr)}
+ .contact-directory .contact-grid{grid-template-columns:minmax(0,1fr)}
+ .contact-directory>.head{flex-wrap:wrap}
+ .contact-directory button{min-height:40px}
+ .contact-search input,.contact-search select{font-size:16px;min-height:40px}
+ .contact-email{min-height:0}
+}
