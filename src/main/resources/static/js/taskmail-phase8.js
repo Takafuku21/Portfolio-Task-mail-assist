@@ -17,11 +17,21 @@
   async function openDraftSave(d){
     try{
       const accounts=await req(base()+'/accounts');
+      const demo=document.body.dataset.userRole==='ROLE_DEMO';
+      if(demo&&!accounts.length){
+        const en=document.documentElement.lang==='en';
+        dialog(`<div class="head"><h2>${en?'Choose a demo mailbox':'模擬メールの保存先'}</h2><button data-close>${en?'Close':'閉じる'}</button></div><div class="row"><button data-demo-provider="OUTLOOK">Outlook demo</button><button data-demo-provider="GMAIL">Gmail demo</button></div>`);
+        $('dlg').querySelectorAll('[data-demo-provider]').forEach(button=>button.onclick=async()=>{
+          button.disabled=true;
+          try{await req(base()+'/demo/'+button.dataset.demoProvider,{method:'POST'});closeDlg();await openDraftSave(d)}catch(e){toast(e.message)}finally{button.disabled=false}
+        });
+        return;
+      }
       if(!accounts.length){dialog(`<div class="head"><h2>外部下書き保存</h2><button data-close>閉じる</button></div><div class="notice warn">OutlookまたはGmailを連携してください。デモの場合は設定画面でデモアカウントを作成できます。</div>`);return}
       dialog(`<div class="head"><h2>外部下書き保存の確認</h2><button data-close>閉じる</button></div><div class="stack"><div class="notice warn">これは外部サービスの下書きフォルダーへの保存です。実メール送信ではありません。</div><label>保存先アカウント<select id="p8Account">${accounts.map(a=>`<option value="${E(a.id)}" data-provider="${E(a.provider)}">${E(a.provider)} · ${E(a.displayEmail||a.accountKey)} · ${E(a.mode)}</option>`).join('')}</select></label><div><b>宛先</b><div class="muted">To: ${E(d.to||'なし')} / CC: ${E(d.cc||'なし')} / BCC: ${E(d.bcc||'なし')}</div></div><div><b>件名</b><div>${E(d.subject||'')}</div></div><div><b>本文</b><pre class="mail-content">${E(d.body||'')}</pre></div><div id="p8SaveError"></div><button id="p8ConfirmSave" class="primary">選択した下書きを保存</button></div>`);
       $('p8ConfirmSave').onclick=async()=>{
         const select=$('p8Account'),option=select.selectedOptions[0];
-        try{const result=await req(base()+`/${encodeURIComponent(option.dataset.provider)}/accounts/${encodeURIComponent(select.value)}/drafts/${encodeURIComponent(d.id)}`,{method:'POST'});closeDlg();toast(result.status==='ALREADY_SAVED'?'既に保存済みです（重複を防止）':`外部下書きを保存しました（添付 ${result.attachmentCount||0}件）`)}catch(e){error('p8SaveError',e)}
+        try{const result=await req(base()+`/${encodeURIComponent(option.dataset.provider)}/accounts/${encodeURIComponent(select.value)}/drafts/${encodeURIComponent(d.id)}`,{method:'POST'});closeDlg();if(Number(result.attachmentCount)>0)window.demoGuide?.complete('mailbox');toast(result.status==='ALREADY_SAVED'?'既に保存済みです（重複を防止）':`外部下書きを保存しました（添付 ${result.attachmentCount||0}件）`)}catch(e){error('p8SaveError',e)}
       };
     }catch(e){toast(e.message)}
   }

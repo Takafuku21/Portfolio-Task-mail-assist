@@ -22,7 +22,9 @@
   documents=wrap(documents);doclibrary=wrap(doclibrary);
   const oldHistory=globalThis.history;if(typeof oldHistory==='function')globalThis.history=wrap(oldHistory);
 
-  async function open(){
+  window.openOfficeDocuments=mode=>open(mode).catch(e=>toast(e.message));
+  async function open(mode){
+    const demo=document.body.dataset.userRole==='ROLE_DEMO';
     const ws=W(),base='/api/workspaces/'+encodeURIComponent(ws.id),url=base+'/documents';
     const root=el('section');root.className='card stack';root.setAttribute('data-raw-text','');$('view').replaceChildren(root);
     async function api(path='',method='GET',data){
@@ -88,10 +90,20 @@
       });button(body,t('キャンセル','Cancel'),library);
     }
     async function compose(previous={}){
-      body.replaceChildren();const choice=select(body,t('テンプレート選択','Select template'),opts,previous.templateId||opts[0]?.[0]);
+      body.replaceChildren();const choice=select(body,t('テンプレート選択','Select template'),opts,previous.templateId||(demo&&opts.find(([id])=>id==='demo-purchase-order-'+(UI_LANG==='en'?'en':'ja'))?.[0])||opts[0]?.[0]);
       const config=el('pre');body.append(config);async function describe(){if(choice.value){const s=await api('/templates/'+choice.value);config.textContent=s.bindings.map(b=>b.target+' ← '+b.source).join('\n')}}choice.onchange=describe;await describe();
       const boxes=el('details');boxes.open=true;boxes.append(el('summary',t('対象明細','Source rows')));body.append(boxes);
-      const checks=ws.tasks.map(r=>{const b=input(boxes,Object.values(r.values).slice(0,4).join(' / ')+' · '+r.id,'','checkbox');b.checked=previous.taskIds?previous.taskIds.includes(r.id):selected.has(r.id);return [r.id,b]});
+      const checks=ws.tasks.map(r=>{
+        const summary=[r.values.orderNo,r.values.product].filter(Boolean).join(' / ') || Object.values(r.values).slice(0,3).join(' / ');
+        const b=input(boxes,summary||r.id,'','checkbox');b.checked=previous.taskIds?previous.taskIds.includes(r.id):selected.has(r.id);
+        b.onchange=()=>{b.checked?selected.add(r.id):selected.delete(r.id);updateCount();};
+        return [r.id,b];
+      });
+      function updateCount(){
+        const count=checks.filter(([,box])=>box.checked).length;
+        boxes.querySelector('summary').textContent=count?t(`選択中の明細: ${count}件`,`Selected rows: ${count}`):t('対象明細を選択してください','Select source rows');
+      }
+      updateCount();
       const parties=el('details');parties.open=true;parties.append(el('summary',t('関係者','Parties')));body.append(parties);
       const roles=Object.fromEntries(roleNames.map(r=>[r,select(parties,r,contacts,previous.parties?.[r])]));
       const number=input(body,t('書類番号（空欄で自動）','Document number (blank for automatic)')),manual=input(body,t('手入力値（JSON）','Manual values (JSON)'),JSON.stringify(previous.inputs||{}),'textarea');
@@ -113,19 +125,19 @@
         attachments.append(el('p',files.length?t('mailtoで開く場合はファイルを手動で添付してください。','Attach downloaded files manually when opening mailto.') :t('添付ファイルがありません。','No files attached.')));
         for(const f of files){const row=el('div');attachments.append(row);link(row,f.filename+' ('+f.size_bytes+' B)','/'+f.id+'/file');button(row,'×',async()=>{await api('/drafts/'+draft.value+'/files/'+f.id,'DELETE');await showFiles()})}
       }draft.onchange=showFiles;
-      const uploads=input(body,t('外部ファイル','External files'),'','file');uploads.multiple=true;button(body,t('選択したファイルを添付','Attach selected files'),async()=>{if(!draft.value)return;const data=new FormData();for(const f of uploads.files)data.append('files',f);await api('/drafts/'+draft.value+'/files','POST',data);await historyView()});
+      const uploads=input(body,t('外部ファイル','External files'),'','file');uploads.multiple=true;button(body,t('選択したファイルを添付','Attach selected files'),async()=>{if(!draft.value)return;const data=new FormData();for(const f of uploads.files)data.append('files',f);await api('/drafts/'+draft.value+'/files','POST',data);if(uploads.files.length)window.demoGuide?.complete('attachment');await historyView()});
       const list=el('div');body.append(list);function draw(){list.replaceChildren();
         for(const v of history){const party=people.find(c=>c.id===v.recipient)?.companyName||'';if(!(v.filename+party+v.created_at).toLowerCase().includes(query.value.toLowerCase()))continue;
           const row=el('div');row.className='card stack';list.append(row);link(row,v.filename,'/'+v.id+'/file');row.append(el('small',[party,v.doc_number,v.created_at,v.status,v.size_bytes+' B'].join(' · ')));
           button(row,t('保存版を複製','Copy saved file'),async()=>{await api('/'+v.id+'/copy','POST');await historyView()});
           if(v.template_id)button(row,t('最新値で再生成','Regenerate from current values'),async()=>compose((await api('/'+v.id+'/snapshot')).request));
-          button(row,t('下書きに追加','Attach to selected draft'),async()=>{if(!draft.value)throw Error(t('下書きを選択してください','Select a draft'));await api('/drafts/'+draft.value+'/files/'+v.id,'PUT');await showFiles()});
+          button(row,t('下書きに追加','Attach to selected draft'),async()=>{if(!draft.value)throw Error(t('下書きを選択してください','Select a draft'));await api('/drafts/'+draft.value+'/files/'+v.id,'PUT');window.demoGuide?.complete('attachment');await showFiles()});
           button(row,t('新しいメール下書き','New email draft'),async()=>{await api('/'+v.id+'/draft','POST');await open()});
           button(row,t('アーカイブ','Archive'),async()=>{await api('/'+v.id+'/archive','POST');await historyView()});
           button(row,t('削除','Delete'),async()=>{if(confirm(t('保存ファイルと添付の関連付けを削除しますか','Delete file and its attachment links?'))){await api('/'+v.id,'DELETE');await historyView()}});
         }}query.oninput=draw;draw();
     }
-    await compose();
+    if(mode==='history')await historyView();else await compose();
   }
 })();
 

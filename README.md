@@ -23,7 +23,8 @@ java -jar target\taskmail-assist-0.0.1-SNAPSHOT.jar --spring.profiles.active=dem
 
 サンプルCSVは `samples/phase11-demo-orders.csv`、既存Excel例は `SAP_Sales_Order_sample.xlsx` です。詳細は[デモ操作ガイド](docs/phase11-demo-guide.md)、[構成説明](docs/phase11-demo-architecture.md)、[Phase 11実装報告](docs/phase11-report.md)をご覧ください。
 
-新しいデモセッションには、顔写真付きの架空担当者16人を登録します。[担当者と画像・受注の対応、確認結果](docs/demo-contact-samples.md) · [アドレス帳の画面（8人ずつ表示）](docs/screenshots/demo-contacts-playful-names.png)。
+新しいデモセッションには、架空の受注残7明細と顔写真付きの担当者16人が入ります。ホームの操作ガイドから、明細選択・書類生成・添付付き下書きの模擬保存を試せます。[Phase 11-R2の検証結果](docs/phase11-r2-report.md)。
+[担当者と画像・受注の対応、確認結果](docs/demo-contact-samples.md) · [アドレス帳の画面（8人ずつ表示）](docs/screenshots/demo-contacts-playful-names.png)。
 
 ### Phase 11-R1の画面
 
@@ -66,6 +67,8 @@ java -jar target\taskmail-assist-0.0.1-SNAPSHOT.jar --spring.profiles.active=dem
 Open `http://localhost:8080/login` and choose **Try Demo**, or open `http://localhost:8080/demo/start` directly. No account is required. Each visitor gets a guest identity, workspace, and fictional order data. The header shows DEMO MODE and the remaining time. **Reset Demo** restores the initial sample state. Sign out or expiry removes that guest's records. A session expires after 60 minutes of inactivity or 180 minutes total.
 
 The demo H2 database is stored at `data/demo/taskmail-demo`; demo files go to `data/demo/files`. It is separate from the regular `data/taskmailassist` database, and startup checks the effective datasource URL. Outlook and Gmail use local simulated accounts and draft saves. The demo does not connect to external mail services.
+
+The demo walkthrough starts with seven order lines and covers document generation, attachment, and saving to a demo mailbox. See the [Phase 11-R2 verification report](docs/phase11-r2-report.md).
 
 The sample CSV is `samples/phase11-demo-orders.csv`; an existing Excel example is `SAP_Sales_Order_sample.xlsx`. See the [demo guide](docs/phase11-demo-guide.md), [architecture](docs/phase11-demo-architecture.md), and [Phase 11 report](docs/phase11-report.md).
 

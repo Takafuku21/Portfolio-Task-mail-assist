@@ -173,13 +173,17 @@
 						method: 'POST', body: JSON.stringify(migrationPayload(database))
 					});
 				}
-				for (const workspace of state.workspaces || []) {
-					const tasks = await request(`${api}/${encodeURIComponent(workspace.id)}/tasks`);
-					workspace.tasks = tasks;
+				if (!demoGuest) {
+					for (const workspace of state.workspaces || []) {
+						const tasks = await request(`${api}/${encodeURIComponent(workspace.id)}/tasks`);
+						workspace.tasks = tasks;
+					}
 				}
 				active = true;
-				for (const workspace of state.workspaces || []) {
-					await queue(workspace.id, () => syncWorkspaceNow(workspace));
+				if (!demoGuest) {
+					for (const workspace of state.workspaces || []) {
+						await queue(workspace.id, () => syncWorkspaceNow(workspace));
+					}
 				}
 				saveLocal();
 				if (!demoGuest) localStorage.setItem(migrationKey, 'complete');

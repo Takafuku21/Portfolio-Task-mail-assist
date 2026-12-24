@@ -21,7 +21,7 @@ class DemoSessionServiceTests {
         service.reset("sid-reset");
         verify(workspaces).deleteOwnedWorkspaces("uid-reset");
         verify(workspaces).insert(new WorkspaceRecord("wid-reset","Demo Trade Operations","demo",LocalDate.now()),"uid-reset");
-        verify(workspaces,times(12)).insertColumn(eq("wid-reset"),any(WorkspaceColumn.class));
+        verify(workspaces,times(18)).insertColumn(eq("wid-reset"),any(WorkspaceColumn.class));
         verify(workspaces,never()).endDemoSession(anyString(),any(),anyString());
         verify(workspaces,never()).deleteDemoSession(anyString());
     }
@@ -35,7 +35,7 @@ class DemoSessionServiceTests {
         assertNotEquals(first.get("workspaceId"),second.get("workspaceId"));
         assertEquals("DEMO",((AppUser)first.get("user")).role());
         verify(workspaces,times(2)).createDemoSession(anyString(),anyString(),anyString(),any(LocalDateTime.class));
-        verify(workspaces,times(24)).insertColumn(anyString(),any(WorkspaceColumn.class));
+        verify(workspaces,times(36)).insertColumn(anyString(),any(WorkspaceColumn.class));
         verify(users,times(2)).insert(any(AppUser.class));
     }
 

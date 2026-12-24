@@ -25,6 +25,7 @@ class DemoContactsIntegrationTests {
  @Autowired JsonMapper json;
  @Autowired DocumentGenerationService documents; @Autowired DocumentTemplateService documentTemplates;
  @Autowired DocumentFiles documentFiles; @Autowired com.taskmailassist.mapper.DocumentMapper documentMapper;
+ @Autowired DocumentStorageService documentStorage; @Autowired MailIntegrationService integrations;
  private DemoSessionService demos(){return new DemoSessionService(users,workspaces,tasks,passwords,json,"./target/demo-contacts-test-files",Duration.ofMinutes(60),Duration.ofMinutes(180),Duration.ofMinutes(5),contacts);}
  private void login(AppUser user){var p=TaskMailPrincipal.from(user);SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(p,null,p.getAuthorities()));}
  @AfterEach void clear(){SecurityContextHolder.clearContext();}
@@ -76,6 +77,54 @@ class DemoContactsIntegrationTests {
   var supplierDrafts=contacts.generate(ws,Map.of("templateId",supplier,"groupByColumn","supplierContact","taskIds",List.of("PO-2026-1042","PO-2026-1043")));
   assertThat(supplierDrafts).extracting(d->d.get("to")).containsExactlyInAnyOrder("supplier.john@example.com","supplier.emily@example.com");
   assertThat(supplierDrafts).allSatisfy(d->assertThat(d.get("body").toString()).contains("Dear 仕入"));
+  var sameSupplier=contacts.generate(ws,Map.of("templateId",supplier,"taskIds",List.of("PO-2026-1042","PO-2026-1044")));
+  assertThat(sameSupplier).hasSize(1);
+  assertThat(sameSupplier.get(0).get("body").toString())
+      .contains("Demo Supplier A","Industrial valves","Valve seal kits","Ordered Qty: 240","Requested Date","Demo Trade Operations")
+      .doesNotContain("Control modules",DemoContactSamples.contactId(ws,4));
+  assertThatThrownBy(()->contacts.generate(ws,Map.of("templateId",supplier,"contactId",DemoContactSamples.contactId(ws,4),
+      "taskIds",List.of("PO-2026-1042","PO-2026-1043")))).isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+ }
+ @Test void demoOfficeSamplesRenderBusinessFields() throws Exception {
+  var demo=demos();
+  var started=demo.start();String ws=started.get("workspaceId").toString();login((AppUser)started.get("user"));
+  assertThat(documentTemplates.library(ws)).hasSize(48);
+  byte[] excel=generateSample(ws,"demo-purchase-order-en",List.of("PO-2026-1042","PO-2026-1044"));
+  try(var book=new org.apache.poi.xssf.usermodel.XSSFWorkbook(new ByteArrayInputStream(excel))){
+   var sheet=book.getSheet("Form");
+   assertThat(sheet.getRow(2).getCell(1).getStringCellValue()).isEqualTo("Demo Supplier A");
+   assertThat(sheet.getRow(3).getCell(1).getStringCellValue()).contains("On Time");
+   assertThat(sheet.getRow(6).getCell(0).getStringCellValue()).isEqualTo("PO-2026-1042");
+   assertThat(sheet.getRow(6).getCell(4).getStringCellValue()).isEqualTo("240");
+   assertThat(sheet.getRow(7).getCell(3).getStringCellValue()).isEqualTo("Valve seal kits");
+  }
+  byte[] word=generateSample(ws,"demo-warehouse-instruction-ja",List.of("PO-2026-1046"));
+  try(var doc=new org.apache.poi.xwpf.usermodel.XWPFDocument(new ByteArrayInputStream(word))){
+   assertThat(doc.getParagraphs()).anySatisfy(p->assertThat(p.getText()).contains("デモ物流倉庫"));
+   var cells=doc.getTables().get(0).getRow(1).getTableCells();
+   assertThat(cells.get(3).getText()).isEqualTo("Transfer pumps");
+   assertThat(cells.get(4).getText()).isEqualTo("24");
+   assertThat(cells.get(5).getText()).isEqualTo(java.time.LocalDate.now().plusDays(1).toString());
+  }
+  demo.reset(started.get("sessionId").toString());
+  assertThat(documentMapper.history(ws)).isEmpty();
+  assertThat(contacts.drafts(ws)).isEmpty();
+  assertThat(tasks.findAll(ws)).hasSize(7);
+ }
+ private byte[] generateSample(String ws,String template,List<String> rows) throws Exception {
+  var inputs=Map.of("batchId",UUID.randomUUID().toString());
+  var request=new DocumentSpec.Request(template,rows,Map.of(),Map.of(),inputs,"","");
+  var preview=(DocumentGenerationService.Preview)documents.build(ws,request,false);
+  var confirmed=new DocumentSpec.Request(template,rows,Map.of(),Map.of(),inputs,"",preview.confirmation());
+  var ids=(List<?>)documents.build(ws,confirmed,true);
+  assertThat(ids).hasSize(1);
+  String id=ids.get(0).toString();
+  String provider=template.contains("warehouse")?"OUTLOOK":"GMAIL";
+  String draft=documentStorage.newDraft(ws,id);
+  String account=integrations.demoAccount(ws,provider).get("id").toString();
+  assertThat(integrations.saveDraft(ws,provider,account,draft)).containsEntry("status","SUCCESS").containsEntry("attachmentCount",1);
+  assertThat(integrations.saveDraft(ws,provider,account,draft)).containsEntry("status","ALREADY_SAVED");
+  return (byte[])documentMapper.download(ws,id).get("content");
  }
  @Test void generatedPurchaseOrderUsesCurrentContactNameWithoutChangingTheTemplateLayout() throws Exception {
   var started=demos().start();String ws=started.get("workspaceId").toString();login((AppUser)started.get("user"));

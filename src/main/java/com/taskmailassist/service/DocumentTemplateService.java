@@ -66,6 +66,12 @@ public class DocumentTemplateService {
                 db.create(ws,id,spec);
                 db.revision(ws,id,1,json.writeValueAsString(spec),format,new ClassPathResource("portfolio-documents/"+key+"."+format).getContentAsByteArray());
             }
+            if(db.demoOwned(ws)>0) {
+                for(String lang:List.of("ja","en")) for(var sample:DemoDocumentSamples.create(lang)) {
+                    db.create(ws,sample.id(),sample.spec());
+                    db.revision(ws,sample.id(),1,json.writeValueAsString(sample.spec()),sample.format(),sample.content());
+                }
+            }
         }
         return db.templates(ws);
     }

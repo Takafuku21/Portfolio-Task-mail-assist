@@ -44,7 +44,8 @@ final class DemoContactSamples {
                 if(number!=16) throw new IOException("Expected 16 demo contacts");
             }
             // Keep the sample product associations while also matching the seeded order products.
-            for(var product : Map.of("SENSOR-A",4,"MOTOR-B",5,"Industrial valves",4,"Control modules",5,"Steel fittings",3).entrySet())
+            for(var product : Map.of("SENSOR-A",4,"MOTOR-B",5,"Industrial valves",4,"Control modules",5,
+                    "Steel fittings",3,"Valve seal kits",4,"Pressure gauges",3,"Transfer pumps",4,"Hydraulic hoses",3).entrySet())
                 mapper.putMapping(Map.of("ws",ws,"contactId",contactId(ws,product.getValue()),"productKey",product.getKey(),"sourceColumnId","product"));
         } catch (IOException e) { throw new IllegalStateException("Cannot initialize demo contacts",e); }
     }

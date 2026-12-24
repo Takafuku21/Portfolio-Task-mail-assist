@@ -55,42 +55,62 @@ public class DemoSessionService {
     }
 
     private void seed(String ws) {
-        List<WorkspaceColumn> columns=List.of(
-            new WorkspaceColumn("orderNo","Order No.","text","[]",true,0,true),
-            new WorkspaceColumn("customer","Customer","text","[]",true,1,true),
-            new WorkspaceColumn("product","Product","text","[]",false,2,true),
-            new WorkspaceColumn("quantity","Quantity","number","[]",false,3,true),
-            new WorkspaceColumn("status","Status","select","[\"Open\",\"In Progress\",\"Completed\"]",false,4,true),
-            new WorkspaceColumn("dueDate","Due Date","date","[]",false,5,true),
-            new WorkspaceColumn("customerContact","顧客担当者","contact","[]",false,6,true),
-            new WorkspaceColumn("supplierContact","仕入先担当者","contact","[]",false,7,true),
-            new WorkspaceColumn("warehouseContact","倉庫担当者","contact","[]",false,8,true),
-            new WorkspaceColumn("forwarderContact","輸送担当者","contact","[]",false,9,true),
-            new WorkspaceColumn("customsContact","通関担当者","contact","[]",false,10,true),
-            new WorkspaceColumn("tradeContact","自社貿易部","contact","[]",false,11,true));
-        for (WorkspaceColumn c:columns) workspaces.insertColumn(ws,c);
-        List<Map<String,Object>> examples=List.of(
-            Map.of("orderNo","PO-2026-1042","customer","デモ顧客A社","product","Industrial valves","quantity",240,"status","In Progress","dueDate",LocalDate.now().plusDays(5).toString()),
-            Map.of("orderNo","PO-2026-1043","customer","デモ顧客B社","product","Control modules","quantity",80,"status","Open","dueDate",LocalDate.now().plusDays(9).toString()),
-            Map.of("orderNo","PO-2026-1038","customer","デモ顧客A社","product","Steel fittings","quantity",1250,"status","Completed","dueDate",LocalDate.now().minusDays(1).toString()));
-        int index=0;
-        for (Map<String,Object> example:examples) {
-            var values=new LinkedHashMap<String,Object>(example);
-            int customer=index==1?2:1, supplier=index==0?4:index==1?5:3;
+        String[][] columns={
+            {"orderNo","Order No.","text"}, {"product","Product","text"},
+            {"customer","Customer","text"}, {"quantity","Ordered Qty","number"},
+            {"remaining","Remaining Qty","number"}, {"dueDate","Requested Date","date"},
+            {"confirmedDate","Confirmed Date","date"}, {"status","Status","select"},
+            {"lineNo","Line No.","text"}, {"productCode","Product Code","text"},
+            {"supplier","Supplier","text"}, {"shipped","Shipped Qty","number"},
+            {"customerContact","顧客担当者","contact"}, {"supplierContact","仕入先担当者","contact"},
+            {"warehouseContact","倉庫担当者","contact"}, {"forwarderContact","フォワーダー担当者","contact"},
+            {"customsContact","通関担当者","contact"}, {"tradeContact","自社貿易部","contact"}
+        };
+        for (int i=0;i<columns.length;i++) {
+            var c=columns[i];
+            String options=c[0].equals("status")?"[\"Open\",\"Confirmed\",\"Overdue\",\"Ready to Ship\",\"Partially Shipped\",\"Completed\"]":"[]";
+            workspaces.insertColumn(ws,new WorkspaceColumn(c[0],c[1],c[2],options,i<3,i,i<8));
+        }
+        LocalDate today=LocalDate.now();
+        List<OrderLine> examples=List.of(
+            new OrderLine("1042","VALVE-A","Industrial valves",240,0,1,4,5,null,"Open"),
+            new OrderLine("1043","CTRL-B","Control modules",80,0,2,5,9,8,"Confirmed"),
+            new OrderLine("1038","FIT-C","Steel fittings",1250,1250,1,3,-1,-2,"Completed"),
+            new OrderLine("1044","SEAL-A","Valve seal kits",100,0,1,4,6,null,"Open"),
+            new OrderLine("1045","GAUGE-D","Pressure gauges",60,0,2,3,-3,null,"Overdue"),
+            new OrderLine("1046","PUMP-A","Transfer pumps",24,0,1,4,2,1,"Ready to Ship"),
+            new OrderLine("1047","HOSE-C","Hydraulic hoses",150,90,1,3,4,3,"Partially Shipped"));
+        for (OrderLine example:examples) {
+            var values=new LinkedHashMap<String,Object>();
+            int customer=example.customer(), supplier=example.supplier();
+            String orderNo="PO-2026-"+example.order();
+            values.put("orderNo",orderNo);
+            values.put("lineNo","001");
+            values.put("productCode",example.code());
+            values.put("product",example.product());
+            values.put("quantity",example.ordered());
+            values.put("shipped",example.shipped());
+            values.put("remaining",example.ordered()-example.shipped());
+            values.put("dueDate",today.plusDays(example.requested()).toString());
+            if(example.confirmed()!=null) values.put("confirmedDate",today.plusDays(example.confirmed()).toString());
+            values.put("status",example.status());
             values.put("customer",customer==1?"デモ顧客A社":"デモ顧客B社");
+            values.put("supplier",switch(supplier){case 3 -> "デモ国内仕入先"; case 4 -> "Demo Supplier A"; default -> "Demo Supplier B";});
             values.put("customerContact",DemoContactSamples.contactId(ws,customer));
             values.put("supplierContact",DemoContactSamples.contactId(ws,supplier));
             values.put("warehouseContact",DemoContactSamples.contactId(ws,7));
             values.put("forwarderContact",DemoContactSamples.contactId(ws,8));
             values.put("customsContact",DemoContactSamples.contactId(ws,9));
             values.put("tradeContact",DemoContactSamples.contactId(ws,11));
-            TaskRecord t=new TaskRecord(); t.setId(String.valueOf(values.get("orderNo")));
+            TaskRecord t=new TaskRecord(); t.setId(orderNo);
             t.setValuesJson(json.writeValueAsString(values)); t.setSearchableText(String.join(" ",values.values().stream().map(String::valueOf).toList()));
             tasks.insert(ws,t);
-            index++;
         }
         contacts.initializeDemoWorkspace(ws);
     }
+
+    private record OrderLine(String order,String code,String product,int ordered,int shipped,
+            int customer,int supplier,int requested,Integer confirmed,String status) {}
 
     public boolean valid(String sessionId) {
         Map<String,Object> s=workspaces.activeDemoSession(sessionId); if(s==null)return false;
@@ -112,6 +132,7 @@ public class DemoSessionService {
         Map<String,Object>s=workspaces.activeDemoSession(id);
         if(s==null||!valid(id))throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.UNAUTHORIZED,"Demo session expired");
         String userId=String.valueOf(s.get("userId")),workspaceId=String.valueOf(s.get("workspaceId"));
+        workspaces.deleteOwnedGeneratedDocuments(userId);
         workspaces.deleteOwnedWorkspaces(userId);
         deleteUserFiles(userId);
         workspaces.insert(new WorkspaceRecord(workspaceId,"Demo Trade Operations","demo",LocalDate.now()),userId);
@@ -123,6 +144,7 @@ public class DemoSessionService {
         if(s.get("endedAt")==null)workspaces.endDemoSession(id,LocalDateTime.now(),"pending cleanup");
         try {
             deleteUserFiles(userId);
+            workspaces.deleteOwnedGeneratedDocuments(userId);
             workspaces.deleteOwnedWorkspaces(userId);
             users.deleteDemoUser(userId);
             workspaces.deleteDemoSession(id);
