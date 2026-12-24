@@ -1,5 +1,9 @@
 # TaskMail Assist
 
+## Start regular login and demo together
+
+On Windows, run `.\start-local-and-demo.ps1` from the project folder. It builds the app and starts the regular environment on port 8080 and the isolated demo on port 8081. Open `http://localhost:8080/login`; the login form is for regular use and **Try Demo** opens the demo on port 8081. Both servers must be running for both choices to work.
+
 ## 日本語
 
 TaskMail Assistは、貿易・SCMの受発注タスク、連絡先、メール下書き、Excel/CSV取込、Purchase OrderやCommercial Invoiceの作成をまとめるJava/Spring Bootアプリです。Spring Security、MyBatis、H2 Database、Thymeleafを使っています。

@@ -137,6 +137,9 @@ public class SpreadsheetService {
             throw badRequest("Choose one or more valid matching key columns");
 
         List<TaskRecord> existing = taskMapper.findAll(workspaceId);
+        int nextTaskNumber = existing.stream().map(TaskRecord::getId)
+                .filter(id -> id.matches("T[0-9]{3,}"))
+                .mapToInt(id -> Integer.parseInt(id.substring(1))).max().orElse(0) + 1;
         Map<String, List<TaskRecord>> existingByKey = new HashMap<>();
         if (!keys.isEmpty()) for (TaskRecord t : existing) {
             Map<String, Object> vals = json.readValue(t.getValuesJson(), VALUES);
@@ -175,11 +178,11 @@ public class SpreadsheetService {
                 else {
                     try { taskService.validateImportValues(workspaceId, incoming); }
                     catch (RuntimeException ex) { errors.add(validationError(rowNum, incoming, byId, ex)); skipped++; changes.add(change("skip", null, incoming, Map.of())); continue; }
-                    inserts++; changes.add(change("insert", UUID.randomUUID().toString(), incoming, Map.of()));
+                    inserts++; changes.add(change("insert", taskId(nextTaskNumber++), incoming, Map.of()));
                 }
                 continue;
             }
-            if (options.mode().equals("append")) { inserts++; changes.add(change("insert", UUID.randomUUID().toString(), incoming, Map.of())); continue; }
+            if (options.mode().equals("append")) { inserts++; changes.add(change("insert", taskId(nextTaskNumber++), incoming, Map.of())); continue; }
             TaskRecord current = matches.get(0); Map<String, Object> before = json.readValue(current.getValuesJson(), VALUES);
             Map<String, Object> after = new LinkedHashMap<>(before); after.putAll(incoming);
             try { taskService.validateImportValues(workspaceId, after); }
@@ -324,6 +327,7 @@ public class SpreadsheetService {
     private ResponseStatusException badFile() { return new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported, mismatched, or damaged CSV/XLSX file"); }
     private ResponseStatusException badRequest(String msg) { return new ResponseStatusException(HttpStatus.BAD_REQUEST, msg); }
     private String safeFileName(String name) { return name == null ? "upload" : java.nio.file.Path.of(name).getFileName().toString().substring(0, Math.min(255, java.nio.file.Path.of(name).getFileName().toString().length())); }
+    private String taskId(int number) { return "T" + String.format(Locale.ROOT, "%03d", number); }
     private void requireWorkspace(String id) { access.requireRead(id); if (workspaceMapper.findById(id) == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Workspace not found"); }
 
     public List<ImportMappingProfile> profiles(String workspaceId) { requireWorkspace(workspaceId); return importMapper.profiles(workspaceId); }
@@ -342,17 +346,18 @@ public class SpreadsheetService {
         requireWorkspace(workspaceId); List<WorkspaceColumn> columns = workspaceMapper.findColumns(workspaceId).stream().filter(c -> !visibleOnly || c.visible()).toList();
         List<TaskRecord> tasks = taskMapper.findAll(workspaceId).stream().filter(t -> ids == null || ids.isEmpty() || ids.contains(t.getId())).toList();
         if (csv) {
-            StringBuilder out = new StringBuilder(); out.append(columns.stream().map(c -> quoteCsv(c.name())).reduce((a,b)->a+","+b).orElse("")).append("\r\n");
-            for (TaskRecord t : tasks) { Map<String,Object> vals=json.readValue(t.getValuesJson(),VALUES); out.append(columns.stream().map(c -> quoteCsv(csvSafe(String.valueOf(vals.getOrDefault(c.id(), ""))))).reduce((a,b)->a+","+b).orElse("")).append("\r\n"); }
+            StringBuilder out = new StringBuilder(); out.append(quoteCsv("管理ID")).append(columns.stream().map(c -> quoteCsv(c.name())).reduce((a,b)->a+","+b).orElse("")).append("\r\n");
+            for (TaskRecord t : tasks) { Map<String,Object> vals=json.readValue(t.getValuesJson(),VALUES); out.append(quoteCsv(t.getId())).append(",").append(columns.stream().map(c -> quoteCsv(csvSafe(String.valueOf(vals.getOrDefault(c.id(), ""))))).reduce((a,b)->a+","+b).orElse("")).append("\r\n"); }
             return ("\uFEFF" + out).getBytes(StandardCharsets.UTF_8);
         }
         try (XSSFWorkbook book = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             var sheet=book.createSheet("Tasks"); var header=sheet.createRow(0); Font bold=book.createFont();bold.setBold(true); CellStyle hs=book.createCellStyle();hs.setFont(bold);
             CellStyle dateStyle=book.createCellStyle();dateStyle.setDataFormat(book.getCreationHelper().createDataFormat().getFormat("yyyy-mm-dd"));
             CellStyle dateTimeStyle=book.createCellStyle();dateTimeStyle.setDataFormat(book.getCreationHelper().createDataFormat().getFormat("yyyy-mm-dd hh:mm"));
-            for(int c=0;c<columns.size();c++){var cell=header.createCell(c);cell.setCellValue(columns.get(c).name());cell.setCellStyle(hs);}
-            for(int r=0;r<tasks.size();r++){Map<String,Object> vals=json.readValue(tasks.get(r).getValuesJson(),VALUES);var row=sheet.createRow(r+1);for(int c=0;c<columns.size();c++){
-                WorkspaceColumn definition=columns.get(c);Object value=vals.get(definition.id());Cell cell=row.createCell(c);
+            var idHeader=header.createCell(0);idHeader.setCellValue("管理ID");idHeader.setCellStyle(hs);
+            for(int c=0;c<columns.size();c++){var cell=header.createCell(c+1);cell.setCellValue(columns.get(c).name());cell.setCellStyle(hs);}
+            for(int r=0;r<tasks.size();r++){Map<String,Object> vals=json.readValue(tasks.get(r).getValuesJson(),VALUES);var row=sheet.createRow(r+1);row.createCell(0).setCellValue(tasks.get(r).getId());for(int c=0;c<columns.size();c++){
+                WorkspaceColumn definition=columns.get(c);Object value=vals.get(definition.id());Cell cell=row.createCell(c+1);
                 if(value==null){cell.setCellValue("");continue;}
                 if(definition.type().equals("number")&&value instanceof Number n){cell.setCellValue(n.doubleValue());continue;}
                 if(definition.type().equals("date")){try{cell.setCellValue(java.sql.Date.valueOf(LocalDate.parse(String.valueOf(value))));cell.setCellStyle(dateStyle);continue;}catch(RuntimeException ignored){}}
