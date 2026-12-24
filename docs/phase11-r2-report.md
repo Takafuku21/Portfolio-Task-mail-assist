@@ -4,7 +4,7 @@
 
 ## 対象4項目
 
-4項目の実装と主要操作の確認は完了。配布用JARの確認は、変更前から再現するJUnit 3件のため未完了。
+4項目の実装と主要操作の確認を満たしたため、Phase 11-R2の4項目は完了と判定した。配布用JARの確認は、変更前から再現するJUnit 3件のため未完了。
 
 | 項目 | 実装 |
 | --- | --- |
@@ -51,6 +51,18 @@
 - `DatabaseRestartTests.fileDatabaseKeepsTasksAfterApplicationContextRestart` — 再起動後のタスクIDが `restart-task` から `T001` に変わる。
 - `DatabaseRestartTests.oldFileSchemaGainsVisibilityWithoutLosingRows` — 旧ID `old-task` で詳細を開くと404になる。
 - `SpreadsheetServiceTests.mappingProfilesAndExcelTemplateAreWorkspaceScoped` — 出力の先頭セルに受注番号 `001234` の代わりにタスクID `export-test` が入る。
+
+## 追加確認（2026年12月24日、8a710adから）
+
+開始時の作業ツリーはクリーンで、4項目はコミット済みだった。追加修正は次の3ファイル。
+
+- `taskmail-phase5.js` — メール画面の読み込み失敗が、移動後の画面を上書きしないようにした。生成中に宛先・テンプレート・分割列・選択明細を変えた場合は古い応答を表示せず、生成ボタンの操作状態を戻す。
+- `demo-session.js` — ガイドに実際の「選択した下書きに添付」ボタン名を表示する。
+- `docs/phase11-r2-report.md` — 追加修正と確認結果を追記した。
+
+Chromeで通信の遅延を再現し、画面移動後のエラーが一覧を壊さないこと、条件変更前の生成結果を表示しないことを確認した。既存スクリプトで、2明細の選択引継ぎ、メール保存、Excel生成・添付・模擬Gmail保存、390pxでのWord生成、日英ガイド切替、リセット後の7明細・16連絡先と選択・下書き・ガイド進捗の初期化も成功した。ダウンロードしたExcelとWordの挿入内容を確認した。
+
+今回の全JUnitとMavenは隔離コピーで1回実行し、52件中49件成功、失敗2件、エラー1件、スキップ0件だった。上記と同じ既存3件によりパッケージ化は停止した。ビルドログは `target/phase11-r2-final/recheck-build.log`、ブラウザー確認用スクリプトは `target/check-phase11-r2-recheck.ps1`。ブラウザー検証用のサーバーとChromeは終了した。
 
 ## Phase 12への引継ぎ
 

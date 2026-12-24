@@ -19,7 +19,7 @@
     ['orders','tasks','受注残一覧を開く','Open the order list','受注残と希望納期を確認します。','Review outstanding quantities and requested dates.'],
     ['selection','tasks','対象製品を選ぶ','Select products','PO-2026-1042 と PO-2026-1044 を選ぶと、同じ仕入先へのメールを作れます。','Select PO-2026-1042 and PO-2026-1044 to write to one supplier.'],
     ['draft','compose','納期確認メールを作る','Create a delivery inquiry','Supplier delivery inquiry / EN を選び、プレビューして下書きを保存します。宛先は明細から設定されます。','Select Supplier delivery inquiry / EN, preview, then save the draft. The rows determine the recipient.'],
-    ['attachment','documents','書類を生成・添付する','Generate and attach a document','発注書 / SAMPLE を生成し、履歴で下書きを選んで書類を追加します。','Generate Purchase Order / SAMPLE. In document history select the email draft and attach the file.'],
+    ['attachment','documents','書類を生成・添付する','Generate and attach a document','発注書 / SAMPLE を生成し、履歴で下書きを選び、「選択した下書きに添付」を押します。','Generate Purchase Order / SAMPLE. In document history select the email draft and press Attach to selected draft.'],
     ['mailbox','history','模擬メールに保存する','Save to a demo mailbox','保存済み下書きから Outlook/Gmail へ保存を開き、模擬保存先を選びます。','Open Outlook/Gmail save from your saved draft and choose a demo mailbox.']
   ];
   function drawGuide(){
